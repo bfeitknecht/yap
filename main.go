@@ -37,7 +37,7 @@ func command() *cobra.Command {
 		Args: cobra.ArbitraryArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if voice == "?" {
-				return listVoices(cmd, false)
+				return listVoices(cmd, args)
 			}
 			if in, ok := cmd.InOrStdin().(*os.File); ok && !lines && len(args) == 0 && file == "" && term.IsTerminal(in.Fd()) {
 				return cmd.Help()
@@ -119,7 +119,10 @@ func command() *cobra.Command {
 	f.BoolVar(&dry, "dry-run", false, "Print the final text without speaking")
 	f.BoolVar(&lines, "lines", false, "Speak each nonempty line as it arrives")
 	root.MarkFlagsMutuallyExclusive("lines", "output")
-	root.AddCommand(voiceCommand(), &cobra.Command{Use: "doctor", Short: "Check speech and export tools.", Args: cobra.NoArgs, RunE: doctor})
+	root.AddCommand(
+		&cobra.Command{Use: "voices", Short: "List all local voices and presets.", Args: cobra.NoArgs, RunE: listVoices},
+		&cobra.Command{Use: "doctor", Short: "Check speech and export tools.", Args: cobra.NoArgs, RunE: doctor},
+	)
 	return root
 }
 

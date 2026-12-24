@@ -161,9 +161,12 @@ func TestNarration(t *testing.T) {
 }
 
 func TestVariants(t *testing.T) {
-	out, err := run(t, "", "voices", "--all")
+	out, err := run(t, "", "voices")
 	if err != nil || !strings.Contains(out, "espeak:UniRobot\n") {
 		t.Fatalf("%q, %v", out, err)
+	}
+	if alias, err := run(t, "", "-v", "?"); err != nil || alias != out {
+		t.Fatalf("voice lists differ: %v", err)
 	}
 	for _, voice := range []string{"espeak:UniRobot", "espeak:not-a-voice"} {
 		out, err = run(t, "", "--dry-run", "-v", voice, "hello")

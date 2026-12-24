@@ -34,7 +34,7 @@ export function command(line: string) {
   const text = (args: string[]) => ({ args, format: "", download: "" });
   if (!args.length) return text(["--help"]);
   if (["voices", "doctor", "help", "completion"].includes(args[0])) {
-    if (args.slice(1).some((s) => !/^([a-z]+|--all|-a|-h|--help)$/.test(s)))
+    if (args.slice(1).some((s) => !/^([a-z]+|-h|--help)$/.test(s)))
       throw Error("Invalid command options.");
     return text(args);
   }

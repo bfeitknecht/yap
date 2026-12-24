@@ -7,7 +7,6 @@ direnv allow
 just build
 ./bin/yap "hello world"
 ./bin/yap voices
-./bin/yap voices --all
 ./bin/yap -v espeak:robosoft4 "system ready"
 ./bin/yap -v narrator -r 190 "So here's what happened."
 open --raw note.txt | ./bin/yap -v hush
@@ -30,7 +29,8 @@ open --raw transcript.txt | ./bin/yap --lines -v intercom
 ## Voices
 
 The Nix shell includes Piper and a 77 MB English voice model on Linux and Apple Silicon.
-The model runs locally. `yap voices` shows the active engine for each preset.
+The model runs locally. `yap voices` lists all presets and installed voices.
+The `say` shortcut `yap -v '?'` prints the same list.
 
 | Preset               | VCTK speaker | Target rate |
 | -------------------- | ------------ | ----------- |
@@ -39,7 +39,7 @@ The model runs locally. `yap voices` shows the active engine for each preset.
 | `news`               | p232         | 170 wpm     |
 | `guide`              | p228         | 155 wpm     |
 
-Use `yap voices --all` to see all 109 speakers. Select one with `-v piper:p226`.
+Select any of the 109 speakers with its full name, such as `-v piper:p226`.
 Piper treats `-r` as an approximate rate. It needs the model path in
 `YAP_VCTK_MODEL` and the matching `.onnx.json` file beside it.
 
@@ -53,7 +53,7 @@ Christophe Veaux and Kirsten MacDonald ([CC BY 4.0](https://creativecommons.org/
 
 `hal`, `missile`, `klatt`, `hush`, `intercom`, `probe` and `mainframe`
 are eSpeak NG presets. Each sets a pitch, rate and voice variant.
-Use `voices --all` to see the installed variants. Copy the full `espeak:` name.
+Select a variant with its full `espeak:` name.
 Use `yap doctor` to check the executables on your path.
 
 `-p` shifts pitch in semitones from −12 to 12. Pitch shifts require FFmpeg.

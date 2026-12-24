@@ -2,7 +2,7 @@
 
 - [x] Build a standalone visual command demo in `web/`.
 - [x] Check CallText 5010 availability. Keep the firmware out of the distribution.
-- [x] List installed eSpeak NG variants and check local tools with `doctor`.
+- [x] Show the same complete list with `yap voices` and `yap -v '?'`. Check local tools with `doctor`.
 - [x] Add English narration presets for macOS and eSpeak NG.
 - [x] Use local Piper VCTK voices for English narration and expose the speaker list.
 - [x] Build the Go CLI with text, stdin, file input, voice, rate and audio output.

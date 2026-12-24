@@ -65,23 +65,13 @@ func neural(model, voice string, rate int) (engine, error) {
 	}
 	id, ok := ids[voice]
 	if !ok {
-		return engine{}, fmt.Errorf("unknown VCTK speaker %q; run yap voices --all", voice)
+		return engine{}, fmt.Errorf("unknown VCTK speaker %q; run yap voices", voice)
 	}
 	args := []string{"--model", model, "--speaker", strconv.Itoa(id)}
 	if rate != 0 {
 		args = append(args, "--length-scale", fmt.Sprintf("%.4f", 165/float64(rate)))
 	}
 	return engine{"piper", args}, nil
-}
-
-func voiceCommand() *cobra.Command {
-	var all bool
-	cmd := &cobra.Command{
-		Use: "voices", Short: "List local voices and presets.", Args: cobra.NoArgs,
-		RunE: func(cmd *cobra.Command, _ []string) error { return listVoices(cmd, all) },
-	}
-	cmd.Flags().BoolVarP(&all, "all", "a", false, "Include Piper speakers and eSpeak NG variants")
-	return cmd
 }
 
 func variants(ctx context.Context) ([]string, error) {
@@ -102,7 +92,7 @@ func variants(ctx context.Context) ([]string, error) {
 	return names, nil
 }
 
-func listVoices(cmd *cobra.Command, all bool) error {
+func listVoices(cmd *cobra.Command, _ []string) error {
 	w := cmd.OutOrStdout()
 	var native []byte
 	var ids map[string]int
@@ -141,13 +131,11 @@ func listVoices(cmd *cobra.Command, all bool) error {
 			fmt.Fprintf(w, "%-12s eSpeak %s+%s · %d wpm\n", p.name, p.accent, p.variant, p.rate)
 		}
 	}
-	if all {
-		for _, key := range slices.Sorted(maps.Keys(ids)) {
-			fmt.Fprintln(w, "piper:"+key)
-		}
-		for _, name := range names {
-			fmt.Fprintln(w, "espeak:"+name)
-		}
+	for _, key := range slices.Sorted(maps.Keys(ids)) {
+		fmt.Fprintln(w, "piper:"+key)
+	}
+	for _, name := range names {
+		fmt.Fprintln(w, "espeak:"+name)
 	}
 	_, err = w.Write(native)
 	return err
@@ -225,7 +213,7 @@ func resolve(ctx context.Context, voice, code string, rate int) (engine, string,
 			return engine{}, "", err
 		}
 		if !slices.Contains(names, variant) {
-			return engine{}, "", fmt.Errorf("unknown variant %q; run yap voices --all", variant)
+			return engine{}, "", fmt.Errorf("unknown variant %q; run yap voices", variant)
 		}
 		lang += "+" + variant
 	} else if voice != "default" {
