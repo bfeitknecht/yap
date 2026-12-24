@@ -7,6 +7,8 @@ direnv allow
 just build
 ./bin/yap "hello world"
 ./bin/yap voices
+./bin/yap voices --all
+./bin/yap -v espeak:robosoft4 "system ready"
 ./bin/yap -v droid -r 190 "roger roger"
 open --raw note.txt | ./bin/yap -v hush
 ./bin/yap -f note.txt -o note.wav
@@ -20,8 +22,13 @@ Use `go build -o bin/yap .` to build only the CLI. The binary uses external spee
 macOS uses `say` by default. Use `-v Whisper` if you have that Apple voice.
 Linux uses eSpeak NG. `yap voices` or `yap -v '?'` lists the choices.
 
-`droid`, `hal`, `missile`, `klatt` and `hush` are eSpeak NG presets.
-They use different pitch, rate and voice settings. The original Hawking engine is unavailable.
+`droid`, `hal`, `missile`, `klatt`, `hush`, `intercom`, `probe` and `mainframe`
+are eSpeak NG presets. Each sets a pitch, rate and voice variant.
+Use `voices --all` to see the installed variants. Copy the full `espeak:` name.
+Use `yap doctor` to check the executables on your path.
+
+Hawking used the [CallText 5010 emulator](https://hawkingsvoice.com/).
+I could not verify redistribution rights for its firmware. `klatt` uses eSpeak NG.
 
 ## Translation
 

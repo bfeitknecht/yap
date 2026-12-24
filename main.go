@@ -33,7 +33,7 @@ func command() *cobra.Command {
 		Args: cobra.ArbitraryArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if voice == "?" {
-				return listVoices(cmd)
+				return listVoices(cmd, false)
 			}
 			if in, ok := cmd.InOrStdin().(*os.File); ok && len(args) == 0 && file == "" && term.IsTerminal(in.Fd()) {
 				return cmd.Help()
@@ -78,7 +78,7 @@ func command() *cobra.Command {
 	f.StringVar(&format, "format", "", "wav, aiff, flac, mp3, ogg or opus")
 	f.StringVarP(&language, "language", "l", "", "Translate to an ISO language code")
 	f.BoolVar(&dry, "dry-run", false, "Print the final text without speaking")
-	root.AddCommand(&cobra.Command{Use: "voices", Short: "List local voices and presets.", Args: cobra.NoArgs, RunE: func(c *cobra.Command, _ []string) error { return listVoices(c) }})
+	root.AddCommand(voiceCommand(), &cobra.Command{Use: "doctor", Short: "Check speech and export tools.", Args: cobra.NoArgs, RunE: doctor})
 	return root
 }
 

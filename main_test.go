@@ -73,6 +73,22 @@ func TestPresetVoices(t *testing.T) {
 	}
 }
 
+func TestVariants(t *testing.T) {
+	out, err := run(t, "", "voices", "--all")
+	if err != nil || !strings.Contains(out, "espeak:UniRobot\n") {
+		t.Fatalf("%q, %v", out, err)
+	}
+	for _, voice := range []string{"espeak:UniRobot", "espeak:not-a-voice"} {
+		out, err = run(t, "", "--dry-run", "-v", voice, "hello")
+		if voice == "espeak:UniRobot" && (err != nil || out != "hello\n") {
+			t.Fatal(out, err)
+		}
+		if voice != "espeak:UniRobot" && err == nil {
+			t.Fatal("accepted an unknown voice")
+		}
+	}
+}
+
 func TestExport(t *testing.T) {
 	dir := t.TempDir()
 	source := filepath.Join(dir, "silence.wav")

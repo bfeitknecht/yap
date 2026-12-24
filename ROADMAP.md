@@ -1,7 +1,8 @@
 # Roadmap
 
 - [x] Build a standalone visual command demo in `web/`.
-- [ ] Check original engine availability and redistribution terms. Label presets and original voices separately.
+- [x] Check CallText 5010 availability. Keep the firmware out of the distribution.
+- [x] List installed eSpeak NG variants and check local tools with `doctor`.
 - [x] Build the Go CLI with text, stdin, file input, voice, rate and audio output.
 - [x] Add Go checks to `just check`. Test all six encoders with silence.
 - [x] Add `--language` with a loopback LibreTranslate endpoint by default.
