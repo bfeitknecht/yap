@@ -13,17 +13,25 @@ fmt *flags:
 _deps:
     cd web && bun install --frozen-lockfile
 
-# Check strict TypeScript types.
+# Run Go vet and check TypeScript types.
 lint: _deps
+    go vet ./...
     cd web && bun run typecheck
 
-# Test the command demo.
+# Test the CLI and demo.
 test: _deps
+    go test ./...
     cd web && bun test
 
-# Build the static site in web/dist.
+# Build bin/yap and web/dist.
 build: _deps
+    go build -o bin/yap .
     cd web && bun run build
+
+# Run yap from source.
+[positional-arguments]
+run *args:
+    @go run . "$@"
 
 # Preview the demo locally.
 serve: _deps

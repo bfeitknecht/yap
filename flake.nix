@@ -11,6 +11,7 @@
         "x86_64-linux"
       ];
       tools = pkgs: [
+        pkgs.go
         pkgs.nixfmt
         pkgs.just
         pkgs.prettier
@@ -27,6 +28,8 @@
             packages = tools pkgs ++ [
               pkgs.treefmt
               pkgs.bun
+              pkgs.espeak-ng
+              pkgs.ffmpeg-headless
             ];
           };
         }

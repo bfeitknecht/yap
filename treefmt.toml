@@ -1,4 +1,9 @@
-excludes = ["flake.lock", "web/bun.lock", "web/node_modules/**", "web/dist/**"]
+excludes = ["flake.lock", "web/bun.lock", "web/node_modules/**", "web/dist/**", ".cache/**", "bin/**"]
+
+[formatter.go]
+command = "gofmt"
+options = ["-w"]
+includes = ["*.go"]
 
 [formatter.nix]
 command = "nixfmt"
