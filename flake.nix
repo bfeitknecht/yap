@@ -25,6 +25,7 @@
         in
         {
           default = pkgs.mkShellNoCC {
+            CGO_ENABLED = "0";
             packages = tools pkgs ++ [
               pkgs.treefmt
               pkgs.bun

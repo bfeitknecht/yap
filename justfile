@@ -33,6 +33,6 @@ build: _deps
 run *args:
     @go run . "$@"
 
-# Preview the demo locally.
-serve: _deps
+# Run Ghostty Web with the local CLI on port 7373.
+serve: build
     cd web && bun run serve

@@ -84,13 +84,19 @@ Load the URL of `strudel.json` with `samples()` in Strudel.
 
 ## Development
 
-The [Bun demo](web/) shows proposed commands. Pick a voice, language and output.
-Copy the command or try another line. The demo uses fixed translations. It produces no audio.
+The [Bun demo](web/) embeds Ghostty Web. `just serve` builds the CLI and
+opens a loopback server at `http://127.0.0.1:7373`. Open this address in a browser.
+Press Enter to try the example. Type to replace it. Use the arrow keys for history.
+
+The terminal runs `bin/yap` directly. It plays WAV audio in the browser.
+Use `-o` with a filename to download clips or ZIP packs. Drop a text file
+up to 4 KiB onto the terminal to use `-f -`. The browser cannot open host paths.
+Use `yap --lines` for successive prompts. Press Ctrl+D to exit that mode.
 
 ```nu
 just
 just serve
 ```
 
-Use `just build` to generate the static site in `web/dist/`.
+`just build` writes static assets to `web/dist/`. The terminal needs the local Bun server to run commands.
 Run `just fmt` and `just check` before you commit.

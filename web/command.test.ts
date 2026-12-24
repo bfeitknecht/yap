@@ -1,14 +1,55 @@
 import { expect, test } from "bun:test";
 import { command } from "./command";
 
-test("speaker output needs no file or language", () => {
-  expect(command("droid", "", "", "roger roger")).toBe(
-    'yap -v droid "roger roger"',
-  );
+test("live speech reads each prompt from stdin and returns audio", () => {
+  expect(command("yap --lines -v hal")).toEqual({
+    args: ["--voice=hal", "--output=-", "--"],
+    format: "stream",
+    download: "",
+  });
+  expect(() => command("yap --lines -o out.wav")).toThrow();
 });
 
-test("translation keeps the source text in the export command", () => {
-  expect(command("whisper", "ja", "wav", "good morning")).toBe(
-    'yap -v whisper --language ja -o whisper.wav "good morning"',
-  );
+test("send quoted speech to the binary and return WAV to the browser", () => {
+  expect(command(`yap -v droid "roger roger"`).args).toEqual([
+    "--voice=droid",
+    "--output=-",
+    "--format=wav",
+    "--",
+    "roger roger",
+  ]);
+});
+
+test("download packs without writing user paths", () => {
+  const request = command("yap --pack calls -o samples.zip one 'two words'");
+  expect(request.download).toBe("samples.zip");
+  expect(request.args).toEqual([
+    "--pack=calls",
+    "--output=-",
+    "--",
+    "one",
+    "two words",
+  ]);
+});
+
+test("negative semitones work as a separate argument", () => {
+  expect(command("yap -p -3 hello").args).toContain("--pitch=-3");
+});
+
+test("keep file access and other programs out of the terminal", () => {
+  for (const line of [
+    "cat file",
+    "yap -f/local",
+    "yap --file=/local",
+    "yap -o ../sample.wav text",
+    "yap voices -f file",
+    `yap "unfinished`,
+  ]) {
+    expect(() => command(line)).toThrow();
+  }
+  expect(command("yap -- -f file").args.slice(-3)).toEqual([
+    "--",
+    "-f",
+    "file",
+  ]);
 });
