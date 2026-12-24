@@ -1,6 +1,6 @@
 import { command } from "./command";
 
-const port = 7373;
+const port = 3000;
 const hosts = new Set([`localhost:${port}`, `127.0.0.1:${port}`]);
 const server = Bun.serve({
   hostname: "127.0.0.1",

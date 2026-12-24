@@ -36,7 +36,7 @@ async function open() {
   terminal.open(host);
   fit.fit();
   fit.observeResize();
-  terminal.focus();
+  if (!matchMedia("(pointer: coarse)").matches) terminal.focus();
   return terminal;
 }
 
@@ -63,7 +63,7 @@ function edit(value: string) {
   line = value;
   cursor = Array.from(line).length;
   draw();
-  term.focus();
+  if (!matchMedia("(pointer: coarse)").matches) term.focus();
 }
 
 async function execute() {
@@ -101,7 +101,7 @@ async function execute() {
     });
     if (res.status === 204) {
       stream = request;
-      print("Enter a line to speak. Ctrl+D to exit.");
+      print("# Enter a line to speak. Ctrl+D to exit.");
     } else if (
       !res.ok ||
       res.headers.get("Content-Type")?.startsWith("text/")
@@ -238,8 +238,8 @@ for (const button of document.querySelectorAll<HTMLButtonElement>(
     if (button.dataset.command) void execute();
   };
 }
+run.onpointerdown = (event) => event.preventDefault();
 run.onclick = () => {
-  term.focus();
   if (active) cancel();
   else void execute();
 };
@@ -257,5 +257,7 @@ host.ondrop = async (e) => {
   edit("yap -f -");
 };
 
-term.writeln("\x1b[90mType a command or press Enter to try this one.\x1b[0m\n");
+term.writeln(
+  "\x1b[90m# Type a command or try an example.\n# Press Enter or tap run.\x1b[0m",
+);
 draw();

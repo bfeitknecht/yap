@@ -19,7 +19,6 @@ body {
 header,
 footer,
 nav,
-strong,
 #monitor {
   display: flex;
   align-items: center;
@@ -37,9 +36,7 @@ footer {
   border-top: 1px solid #303030;
 }
 strong {
-  font-size: 1.8rem;
-  letter-spacing: -0.08em;
-  gap: 0.7rem;
+  font-size: 1.15rem;
 }
 a,
 button,
@@ -54,6 +51,7 @@ output {
 a,
 button {
   cursor: pointer;
+  touch-action: manipulation;
 }
 a:hover,
 button:enabled:hover {
@@ -72,9 +70,15 @@ main {
   gap: 1rem;
 }
 #terminal {
+  position: relative;
   min-width: 0;
   overflow: hidden;
   outline: none;
+}
+#terminal,
+#terminal textarea {
+  font-size: 16px;
+  caret-color: transparent;
 }
 #monitor {
   font-size: 0.93rem;
@@ -85,14 +89,16 @@ main {
   height: clamp(30px, 7vh, 80px);
 }
 #run {
-  color: #101010;
-  background: #eee;
-  padding: 0.45rem 1.2rem;
-  border-radius: 3px;
+  color: #eee;
+  flex: 0 0 9ch;
+  min-height: 44px;
   white-space: nowrap;
 }
-#run:enabled:hover {
-  color: #101010;
+#run::before {
+  content: "[ ";
+}
+#run::after {
+  content: " ]";
 }
 nav {
   flex-wrap: wrap;
@@ -103,8 +109,21 @@ nav {
   }
   footer nav {
     gap: 0.5rem 1.2rem;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
-  #run {
-    padding: 0.5rem 0.8rem;
+  nav a,
+  nav button {
+    line-height: 44px;
+  }
+  footer,
+  header {
+    padding: 0.3rem 0;
+  }
+  body {
+    gap: 1rem;
+    padding-bottom: env(safe-area-inset-bottom);
+    box-sizing: border-box;
   }
 }
