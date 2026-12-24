@@ -37,6 +37,10 @@ are eSpeak NG presets. Each sets a pitch, rate and voice variant.
 Use `voices --all` to see the installed variants. Copy the full `espeak:` name.
 Use `yap doctor` to check the executables on your path.
 
+Use `--effect radio`, `robot`, `echo` or `lofi` for playback or export.
+`-p` shifts pitch in semitones from −12 to 12. Effects require FFmpeg.
+Processed playback uses ALSA on Linux and `afplay` on macOS.
+
 Hawking used the [CallText 5010 emulator](https://hawkingsvoice.com/).
 I could not verify redistribution rights for its firmware. `klatt` uses eSpeak NG.
 
@@ -67,6 +71,17 @@ Choose a new filename. `yap` refuses to overwrite files.
 WAV and AIFF support 16 or 24 bits and 8000 to 192000 Hz. `--trim` cuts
 silence at both ends and keeps internal pauses. `--normalize` targets
 −16 LUFS. Use a local filesystem with hard links for file export.
+
+## Strudel sample packs
+
+```nu
+./bin/yap --pack droids -v droid --effect robot --trim -o droids.zip "roger roger" "negative" "ready"
+./bin/yap --pack calls -f calls.txt -o calls.zip
+```
+
+Each argument or nonempty input line becomes one numbered WAV.
+Extract the ZIP. Serve the files together over HTTP with CORS enabled.
+Load the URL of `strudel.json` with `samples()` in Strudel.
 
 ## Development
 

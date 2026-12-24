@@ -5,9 +5,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 )
@@ -15,9 +17,24 @@ import (
 type audioOptions struct {
 	hz, bits        int
 	trim, normalize bool
+	effect          string
+	pitch           int
+}
+
+var effects = map[string]string{
+	"radio": "highpass=f=350,lowpass=f=3200,acompressor=threshold=0.08:ratio=5:makeup=2",
+	"robot": "tremolo=f=42:d=0.8,flanger=delay=2:depth=1:width=60",
+	"echo":  "aecho=0.8:0.75:110|220:0.4|0.2",
+	"lofi":  "lowpass=f=3700,acrusher=bits=7:samples=4:mix=0.8",
 }
 
 func (a audioOptions) validate(format string) error {
+	if a.effect != "" && effects[a.effect] == "" {
+		return errors.New("effect must be radio, robot, echo or lofi")
+	}
+	if a.pitch < -12 || a.pitch > 12 {
+		return errors.New("pitch must be -12 to 12 semitones")
+	}
 	if format == "" && (a.trim || a.normalize) {
 		return errors.New("--trim and --normalize require -o")
 	}
@@ -57,7 +74,7 @@ func outputFormat(path, format string) (string, error) {
 
 func (a audioOptions) export(ctx context.Context, e engine, text, path, format string, stdout io.Writer) error {
 	parent := ""
-	if path != "-" {
+	if path != "-" && path != "" {
 		absolute, err := filepath.Abs(path)
 		if err != nil {
 			return err
@@ -92,6 +109,13 @@ func (a audioOptions) encode(ctx context.Context, source, path, format string, s
 		const edge = "silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.01"
 		filters = append(filters, edge, "areverse", edge, "areverse")
 	}
+	if a.pitch != 0 {
+		ratio := math.Exp2(float64(a.pitch) / 12)
+		filters = append(filters, fmt.Sprintf("aresample=48000,asetrate=%d,aresample=48000,atempo=%.6f", int(math.Round(48000*ratio)), 1/ratio))
+	}
+	if a.effect != "" {
+		filters = append(filters, effects[a.effect])
+	}
 	if a.normalize {
 		filters = append(filters, "loudnorm=I=-16:TP=-1.5:LRA=11")
 	}
@@ -113,6 +137,18 @@ func (a audioOptions) encode(ctx context.Context, source, path, format string, s
 	if err := c.Run(); err != nil {
 		return fmt.Errorf("ffmpeg: %w", err)
 	}
+	if path == "" {
+		player := exec.CommandContext(ctx, "ffmpeg", "-nostdin", "-v", "error", "-i", encoded, "-f", "alsa", "default")
+		if runtime.GOOS == "darwin" {
+			player = exec.CommandContext(ctx, "afplay", encoded)
+		}
+		player.Stderr = os.Stderr
+		return player.Run()
+	}
+	return publish(encoded, path, stdout)
+}
+
+func publish(encoded, path string, stdout io.Writer) error {
 	if path != "-" {
 		return os.Link(encoded, path)
 	}

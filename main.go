@@ -23,7 +23,7 @@ func main() {
 }
 
 func command() *cobra.Command {
-	var file, voice, language, output, format string
+	var file, voice, language, output, format, pack string
 	var audio audioOptions
 	var rate int
 	var dry, lines bool
@@ -32,7 +32,8 @@ func command() *cobra.Command {
 		Short: "Speak text or export an audio file.",
 		Example: `  yap -v droid "roger roger"
   yap -l de -o greeting.wav "good morning"
-  yap -f note.txt -r 160`,
+  yap -v missile --effect radio -o launch.wav "ready"
+  yap --pack droids -o droids.zip "roger" "negative"`,
 		Args: cobra.ArbitraryArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if voice == "?" {
@@ -43,6 +44,12 @@ func command() *cobra.Command {
 			}
 			if cmd.Flags().Changed("rate") && (rate < 80 || rate > 450) {
 				return errors.New("rate must be 80–450 words per minute")
+			}
+			if pack != "" {
+				if output == "" || format != "" || dry || lines {
+					return errors.New("--pack needs -o and cannot use --format, --dry-run or --lines")
+				}
+				format = "wav"
 			}
 			codec, err := outputFormat(output, format)
 			if err != nil {
@@ -55,6 +62,19 @@ func command() *cobra.Command {
 			engine, target, err := resolve(ctx, voice, language, rate)
 			if err != nil {
 				return err
+			}
+			if pack != "" {
+				ctx, stop := signal.NotifyContext(ctx, os.Interrupt)
+				defer stop()
+				return writePack(output, pack, cmd.OutOrStdout(), cmd.InOrStdin(), file, args, func(text string, w io.Writer) error {
+					if target != "" {
+						text, err = translate(ctx, target, text)
+						if err != nil {
+							return err
+						}
+					}
+					return audio.export(ctx, engine, text, "-", "wav", w)
+				})
 			}
 			return input(cmd.InOrStdin(), file, args, lines, func(text string) error {
 				ctx, stop := signal.NotifyContext(ctx, os.Interrupt)
@@ -74,6 +94,9 @@ func command() *cobra.Command {
 					return err
 				}
 				if output == "" {
+					if audio.effect != "" || audio.pitch != 0 {
+						return audio.export(ctx, engine, text, "", "wav", nil)
+					}
 					return engine.speak(ctx, text, "")
 				}
 				return audio.export(ctx, engine, text, output, codec, cmd.OutOrStdout())
@@ -85,6 +108,9 @@ func command() *cobra.Command {
 	f.IntVarP(&rate, "rate", "r", 0, "Words per minute (80–450)")
 	f.StringVarP(&file, "file", "f", "", "Read a UTF-8 file or - for stdin")
 	f.StringVarP(&output, "output", "o", "", "Write audio to a file or - for stdout")
+	f.StringVar(&pack, "pack", "", "Create a named Strudel ZIP from arguments or input lines")
+	f.IntVarP(&audio.pitch, "pitch", "p", 0, "Shift pitch in semitones (-12 to 12)")
+	f.StringVar(&audio.effect, "effect", "", "Apply radio, robot, echo or lofi")
 	f.StringVar(&format, "format", "", "wav, aiff, flac, mp3, ogg or opus")
 	f.IntVar(&audio.hz, "sample-rate", 48000, "WAV or AIFF sample rate in Hz")
 	f.IntVar(&audio.bits, "bit-depth", 24, "WAV or AIFF PCM depth (16 or 24)")

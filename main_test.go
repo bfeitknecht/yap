@@ -1,6 +1,7 @@
 package main
 
 import (
+	"archive/zip"
 	"bytes"
 	"encoding/json"
 	"io"
@@ -130,13 +131,39 @@ func TestExport(t *testing.T) {
 	}
 	for format, magic := range map[string]string{"wav": "RIFF", "aiff": "FORM", "flac": "fLaC", "mp3": "ID3", "ogg": "OggS", "opus": "OggS"} {
 		var buf bytes.Buffer
-		a := audioOptions{hz: 48000, bits: 24}
+		a := audioOptions{hz: 48000, bits: 24, effect: map[string]string{"wav": "robot", "flac": "lofi", "ogg": "radio", "aiff": "echo"}[format], pitch: 3}
 		if err := a.encode(t.Context(), source, "-", format, &buf); err != nil {
 			t.Fatal(err)
 		}
 		if !bytes.HasPrefix(buf.Bytes(), []byte(magic)) {
 			t.Errorf("invalid %s header", format)
 		}
+	}
+}
+
+func TestPack(t *testing.T) {
+	var out bytes.Buffer
+	err := writePack("-", "droid", &out, strings.NewReader("first\n\nsecond\n"), "", nil, func(text string, w io.Writer) error { _, err := io.WriteString(w, text); return err })
+	if err != nil {
+		t.Fatal(err)
+	}
+	z, err := zip.NewReader(bytes.NewReader(out.Bytes()), int64(out.Len()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range map[string]string{"droid-000.wav": "first", "droid-001.wav": "second", "strudel.json": `{"droid":["droid-000.wav","droid-001.wav"]}`} {
+		f, err := z.Open(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := io.ReadAll(f)
+		f.Close()
+		if err != nil || strings.TrimSpace(string(got)) != want {
+			t.Fatal(name, string(got), err)
+		}
+	}
+	if _, err := run(t, "test", "--pack", "../escape", "-o", "-"); err == nil {
+		t.Fatal("accepted unsafe pack name")
 	}
 }
 
