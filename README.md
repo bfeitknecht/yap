@@ -15,7 +15,7 @@ open --raw note.txt | ./bin/yap -v hush
 ./bin/yap -o - "hello" | save hello.wav
 ```
 
-Use `go build -o bin/yap .` to build only the CLI. The binary uses external speech engines. The Nix shell supplies eSpeak NG and FFmpeg.
+Use `go build -o bin/yap .` to build only the CLI. The Nix shell supplies the speech engines and FFmpeg.
 
 ## Pipes
 
@@ -29,13 +29,27 @@ open --raw transcript.txt | ./bin/yap --lines -v intercom
 
 ## Voices
 
-macOS uses `say` by default. Use `-v Whisper` if you have that Apple voice.
-Linux uses eSpeak NG. `yap voices` or `yap -v '?'` lists the choices.
+The Nix shell includes Piper and a 77 MB English voice model on Linux and Apple Silicon.
+The model runs locally. `yap voices` shows the active engine for each preset.
 
-For British narration, try `narrator` (Daniel, 178 wpm) or `story` (Serena, 160 wpm).
-Use `scot` for Scottish English (Fiona, 168 wpm).
-Each preset uses the named macOS voice when installed. Otherwise it uses
-the corresponding eSpeak NG accent. `yap voices` shows the active engine.
+| Preset               | VCTK speaker | Target rate |
+| -------------------- | ------------ | ----------- |
+| `narrator` (default) | p226         | 178 wpm     |
+| `story`              | p225         | 160 wpm     |
+| `news`               | p232         | 170 wpm     |
+| `guide`              | p228         | 155 wpm     |
+
+Use `yap voices --all` to see all 109 speakers. Select one with `-v piper:p226`.
+Piper treats `-r` as an approximate rate. It needs the model path in
+`YAP_VCTK_MODEL` and the matching `.onnx.json` file beside it.
+
+Without the model, macOS uses `say` and Linux uses eSpeak NG. `narrator` and
+`story` use Daniel and Serena when installed, or British eSpeak NG otherwise.
+You can also select an installed Apple voice directly, such as `-v Whisper`.
+
+[Piper VCTK medium](https://huggingface.co/rhasspy/piper-voices/blob/6f75de497640247e030d7607ac2a5fe335b6f8e9/en/en_GB/vctk/medium/MODEL_CARD)
+uses [VCTK 0.92](https://datashare.ed.ac.uk/handle/10283/3443) by Junichi Yamagishi,
+Christophe Veaux and Kirsten MacDonald ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
 
 `hal`, `missile`, `klatt`, `hush`, `intercom`, `probe` and `mainframe`
 are eSpeak NG presets. Each sets a pitch, rate and voice variant.
@@ -59,7 +73,8 @@ Start LibreTranslate separately. Install the language models you need.
 `-l` sends text to `http://127.0.0.1:5000/translate`. Set `YAP_TRANSLATE_URL`
 to use another endpoint. `--dry-run` still sends the text for translation.
 Use two-letter codes. A region such as `pt-BR` selects the speech accent.
-Translated speech uses eSpeak NG. Both tools must support the language.
+Piper supports English here. For other target languages, `default`, `narrator` and
+`story` use eSpeak NG. Both the translator and the voice must support the language.
 
 ## Export
 

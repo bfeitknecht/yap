@@ -4,6 +4,7 @@
 - [x] Check CallText 5010 availability. Keep the firmware out of the distribution.
 - [x] List installed eSpeak NG variants and check local tools with `doctor`.
 - [x] Add English narration presets for macOS and eSpeak NG.
+- [x] Use local Piper VCTK voices for English narration and expose the speaker list.
 - [x] Build the Go CLI with text, stdin, file input, voice, rate and audio output.
 - [x] Add Go checks to `just check`. Test all six encoders with silence.
 - [x] Add PCM settings, silence trimming and loudness normalization for samples.

@@ -96,7 +96,11 @@ func TestTranslation(t *testing.T) {
 }
 
 func TestPresetVoices(t *testing.T) {
+	t.Setenv("YAP_VCTK_MODEL", "")
 	for _, p := range presets {
+		if p.variant == "" {
+			continue
+		}
 		e, _, err := resolve(t.Context(), p.name, "", 0)
 		if err != nil {
 			t.Fatal(err)
@@ -114,6 +118,34 @@ func TestPresetVoices(t *testing.T) {
 		if err := e.speak(t.Context(), "hello", ""); err != nil {
 			t.Errorf("%s: %v", p.name, err)
 		}
+	}
+}
+
+func TestNeuralVoices(t *testing.T) {
+	model := os.Getenv("YAP_VCTK_MODEL")
+	if model == "" {
+		t.Skip("Piper is not available on this platform")
+	}
+	ids, err := speakers(model)
+	if err != nil || len(ids) != 109 {
+		t.Fatalf("VCTK speakers: %d, %v", len(ids), err)
+	}
+	for _, name := range []string{"default", "narrator", "story", "news", "guide", "piper:p226"} {
+		e, _, err := resolve(t.Context(), name, "", 190)
+		if err != nil || e.name != "piper" || !slices.Contains(e.args, "--length-scale") {
+			t.Fatal(name, e, err)
+		}
+		if (name == "default" || name == "narrator" || name == "piper:p226") && !slices.Contains(e.args, "95") {
+			t.Fatal(name, e)
+		}
+	}
+	for _, name := range []string{"piper:p999", "scot"} {
+		if _, _, err := resolve(t.Context(), name, "", 0); err == nil {
+			t.Fatalf("unexpected voice %s", name)
+		}
+	}
+	if _, _, err := resolve(t.Context(), "piper:p226", "fr", 0); err == nil {
+		t.Fatal("used an English model for French")
 	}
 }
 

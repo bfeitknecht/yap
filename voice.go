@@ -2,7 +2,9 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"runtime"
@@ -20,19 +22,56 @@ type engine struct {
 }
 
 var presets = []struct {
-	name, variant, accent, native string
-	pitch, rate                   int
+	name, speaker, variant, accent, native string
+	pitch, rate                            int
 }{
-	{"narrator", "m3", "en-gb-x-rp", "Daniel", 45, 178},
-	{"story", "f3", "en-gb", "Serena", 51, 160},
-	{"scot", "f2", "en-gb-scotland", "Fiona", 48, 168},
-	{"missile", "m3", "en-us", "", 38, 155},
-	{"hal", "m2", "en-us", "", 24, 125},
-	{"klatt", "klatt", "en-us", "", 50, 145},
-	{"hush", "whisper", "en-us", "", 45, 150},
-	{"intercom", "announcer", "en-us", "", 46, 165},
-	{"probe", "anikaRobot", "en-us", "", 72, 180},
-	{"mainframe", "robosoft3", "en-us", "", 33, 115},
+	{"narrator", "p226", "m3", "en-gb-x-rp", "Daniel", 45, 178},
+	{"story", "p225", "f3", "en-gb", "Serena", 51, 160},
+	{name: "news", speaker: "p232", rate: 170},
+	{name: "guide", speaker: "p228", rate: 155},
+	{"missile", "", "m3", "en-us", "", 38, 155},
+	{"hal", "", "m2", "en-us", "", 24, 125},
+	{"klatt", "", "klatt", "en-us", "", 50, 145},
+	{"hush", "", "whisper", "en-us", "", 45, 150},
+	{"intercom", "", "announcer", "en-us", "", 46, 165},
+	{"probe", "", "anikaRobot", "en-us", "", 72, 180},
+	{"mainframe", "", "robosoft3", "en-us", "", 33, 115},
+}
+
+func speakers(model string) (map[string]int, error) {
+	var cfg struct {
+		IDs map[string]int `json:"speaker_id_map"`
+	}
+	data, err := os.ReadFile(model + ".json")
+	if err != nil {
+		return nil, err
+	}
+	if err := json.Unmarshal(data, &cfg); err != nil {
+		return nil, err
+	}
+	if len(cfg.IDs) == 0 {
+		return nil, fmt.Errorf("missing VCTK speaker IDs in %s.json", model)
+	}
+	return cfg.IDs, nil
+}
+
+func neural(model, voice string, rate int) (engine, error) {
+	if model == "" {
+		return engine{}, fmt.Errorf("voice %q needs Piper and YAP_VCTK_MODEL; enter the Nix shell", voice)
+	}
+	ids, err := speakers(model)
+	if err != nil {
+		return engine{}, err
+	}
+	id, ok := ids[voice]
+	if !ok {
+		return engine{}, fmt.Errorf("unknown VCTK speaker %q; run yap voices --all", voice)
+	}
+	args := []string{"--model", model, "--speaker", strconv.Itoa(id)}
+	if rate != 0 {
+		args = append(args, "--length-scale", fmt.Sprintf("%.4f", 165/float64(rate)))
+	}
+	return engine{"piper", args}, nil
 }
 
 func voiceCommand() *cobra.Command {
@@ -41,7 +80,7 @@ func voiceCommand() *cobra.Command {
 		Use: "voices", Short: "List local voices and presets.", Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error { return listVoices(cmd, all) },
 	}
-	cmd.Flags().BoolVarP(&all, "all", "a", false, "Include installed eSpeak NG variants")
+	cmd.Flags().BoolVarP(&all, "all", "a", false, "Include Piper speakers and eSpeak NG variants")
 	return cmd
 }
 
@@ -66,31 +105,46 @@ func variants(ctx context.Context) ([]string, error) {
 func listVoices(cmd *cobra.Command, all bool) error {
 	w := cmd.OutOrStdout()
 	var native []byte
+	var ids map[string]int
 	var names []string
 	var err error
+	model := os.Getenv("YAP_VCTK_MODEL")
 	if runtime.GOOS == "darwin" {
 		native, err = appleVoices(cmd.Context())
 		if err != nil {
 			return err
 		}
+	}
+	if model != "" {
+		ids, err = speakers(model)
+		if err != nil {
+			return err
+		}
+		fmt.Fprintln(w, "default      narrator")
+	} else if runtime.GOOS == "darwin" {
 		fmt.Fprintln(w, "default      macOS say")
 	} else {
 		fmt.Fprintln(w, "default      eSpeak NG")
 	}
-	if _, err := exec.LookPath("espeak-ng"); err == nil || all || runtime.GOOS != "darwin" {
+	if _, err := exec.LookPath("espeak-ng"); err == nil || (model == "" && runtime.GOOS != "darwin") {
 		names, err = variants(cmd.Context())
 		if err != nil {
 			return err
 		}
 	}
 	for _, p := range presets {
-		if p.native != "" && appleName(native, p.native) != "" {
+		if _, ok := ids[p.speaker]; ok {
+			fmt.Fprintf(w, "%-12s Piper %s · en-GB · %d wpm\n", p.name, p.speaker, p.rate)
+		} else if p.native != "" && appleName(native, p.native) != "" {
 			fmt.Fprintf(w, "%-12s say %s · %d wpm\n", p.name, p.native, p.rate)
 		} else if slices.Contains(names, p.variant) {
 			fmt.Fprintf(w, "%-12s eSpeak %s+%s · %d wpm\n", p.name, p.accent, p.variant, p.rate)
 		}
 	}
 	if all {
+		for _, key := range slices.Sorted(maps.Keys(ids)) {
+			fmt.Fprintln(w, "piper:"+key)
+		}
 		for _, name := range names {
 			fmt.Fprintln(w, "espeak:"+name)
 		}
@@ -117,6 +171,17 @@ func resolve(ctx context.Context, voice, code string, rate int) (engine, string,
 	if voice == "hawking" {
 		return engine{}, "", fmt.Errorf("the original Hawking engine is unavailable; klatt is a separate preset")
 	}
+	model := os.Getenv("YAP_VCTK_MODEL")
+	if model != "" && voice == "default" && (code == "" || target == "en") {
+		voice = "narrator"
+	}
+	if speaker, ok := strings.CutPrefix(voice, "piper:"); ok {
+		if code != "" && target != "en" {
+			return engine{}, "", fmt.Errorf("VCTK speakers only support English")
+		}
+		e, err := neural(model, speaker, rate)
+		return e, target, err
+	}
 	if voice == "default" && runtime.GOOS == "darwin" && code == "" {
 		return apple(voice, rate)
 	}
@@ -128,6 +193,13 @@ func resolve(ctx context.Context, voice, code string, rate int) (engine, string,
 			args = []string{"-p", strconv.Itoa(p.pitch)}
 			if rate == 0 {
 				rate = p.rate
+			}
+			if p.speaker != "" && (model != "" || p.variant == "") && (code == "" || target == "en") {
+				e, err := neural(model, p.speaker, rate)
+				return e, target, err
+			}
+			if p.variant == "" {
+				return engine{}, "", fmt.Errorf("voice %q only supports English", voice)
 			}
 			if code == "" {
 				lang = p.accent
@@ -178,6 +250,17 @@ func resolve(ctx context.Context, voice, code string, rate int) (engine, string,
 
 func doctor(cmd *cobra.Command, _ []string) error {
 	tools := []string{"espeak-ng", "ffmpeg"}
+	if model := os.Getenv("YAP_VCTK_MODEL"); model != "" {
+		tools = append(tools, "piper")
+		if _, err := os.Stat(model); err != nil {
+			return err
+		}
+		ids, err := speakers(model)
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(cmd.OutOrStdout(), "%-12s %d speakers\n", "VCTK", len(ids))
+	}
 	if runtime.GOOS == "darwin" {
 		tools = append(tools, "say")
 	}
@@ -224,9 +307,12 @@ func apple(voice string, rate int) (engine, string, error) {
 func (e engine) speak(ctx context.Context, text, path string) error {
 	args := e.args
 	if path != "" {
-		if e.name == "say" {
+		switch e.name {
+		case "say":
 			args = append(args, "-o", path)
-		} else {
+		case "piper":
+			args = append(args, "--output-file", path)
+		default:
 			args = append(args, "-w", path)
 		}
 	}
