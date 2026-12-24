@@ -9,4 +9,5 @@
 - [ ] Check live translation, playback and speech export on Linux and macOS. Load a sample in Strudel.
 - [ ] Embed a real Ghostty Web terminal in a plain `div`. Remove the floating window and emoticon. Keep the demo separate from the CLI.
 - [ ] Add approved audio samples to the static demo. Check examples against the CLI.
-- [ ] Measure startup and time to first audio with a fixed input before adding streaming.
+- [x] Process live transcripts one line at a time. On Linux, send `roger roger\n` and close stdin after 200 ms. First text output: `bin/yap --dry-run` 201 ms, `bin/yap --dry-run --lines` 3 ms.
+- [ ] Measure time to first audio with the same input on a playback device.

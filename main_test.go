@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -10,7 +11,39 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
+
+func TestLines(t *testing.T) {
+	r, w := io.Pipe()
+	defer w.Close()
+	defer r.Close()
+	first := make(chan string, 1)
+	done := make(chan error, 1)
+	go func() { done <- input(r, "", nil, true, func(text string) error { first <- text; return nil }) }()
+	if _, err := io.WriteString(w, "\n  ready \r\n"); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case got := <-first:
+		if got != "ready" {
+			t.Fatalf("first line: %q", got)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("waited for EOF")
+	}
+	w.Close()
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	out, err := run(t, "first\n\nlast", "--lines", "--dry-run")
+	if err != nil || out != "first\nlast\n" {
+		t.Fatal(out, err)
+	}
+	if _, err := run(t, "test", "--lines", "-o", "-", "--dry-run"); err == nil {
+		t.Fatal("allowed multiple clips on stdout")
+	}
+}
 
 func run(t *testing.T, stdin string, args ...string) (string, error) {
 	t.Helper()

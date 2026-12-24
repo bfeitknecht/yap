@@ -1,11 +1,13 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"errors"
 	"fmt"
 	"io"
 	"os"
+	"os/signal"
 	"strings"
 	"unicode/utf8"
 
@@ -15,7 +17,7 @@ import (
 )
 
 func main() {
-	if err := fang.Execute(context.Background(), command(), fang.WithoutManpage(), fang.WithNotifySignal(os.Interrupt)); err != nil {
+	if err := fang.Execute(context.Background(), command(), fang.WithoutManpage()); err != nil {
 		os.Exit(1)
 	}
 }
@@ -23,7 +25,7 @@ func main() {
 func command() *cobra.Command {
 	var file, voice, language, output, format string
 	var rate int
-	var dry bool
+	var dry, lines bool
 	root := &cobra.Command{
 		Use:   "yap [flags] [text...]",
 		Short: "Speak text or export an audio file.",
@@ -35,7 +37,7 @@ func command() *cobra.Command {
 			if voice == "?" {
 				return listVoices(cmd, false)
 			}
-			if in, ok := cmd.InOrStdin().(*os.File); ok && len(args) == 0 && file == "" && term.IsTerminal(in.Fd()) {
+			if in, ok := cmd.InOrStdin().(*os.File); ok && !lines && len(args) == 0 && file == "" && term.IsTerminal(in.Fd()) {
 				return cmd.Help()
 			}
 			if cmd.Flags().Changed("rate") && (rate < 80 || rate > 450) {
@@ -50,24 +52,28 @@ func command() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			text, err := input(cmd.InOrStdin(), file, args)
-			if err != nil {
-				return err
-			}
-			if target != "" {
-				text, err = translate(ctx, target, text)
-				if err != nil {
+			return input(cmd.InOrStdin(), file, args, lines, func(text string) error {
+				ctx, stop := signal.NotifyContext(ctx, os.Interrupt)
+				defer stop()
+				if err := ctx.Err(); err != nil {
 					return err
 				}
-			}
-			if dry {
-				_, err = fmt.Fprintln(cmd.OutOrStdout(), text)
-				return err
-			}
-			if output == "" {
-				return engine.speak(ctx, text, "")
-			}
-			return export(ctx, engine, text, output, codec, cmd.OutOrStdout())
+				if target != "" {
+					translated, err := translate(ctx, target, text)
+					if err != nil {
+						return err
+					}
+					text = translated
+				}
+				if dry {
+					_, err := fmt.Fprintln(cmd.OutOrStdout(), text)
+					return err
+				}
+				if output == "" {
+					return engine.speak(ctx, text, "")
+				}
+				return export(ctx, engine, text, output, codec, cmd.OutOrStdout())
+			})
 		},
 	}
 	f := root.Flags()
@@ -78,35 +84,51 @@ func command() *cobra.Command {
 	f.StringVar(&format, "format", "", "wav, aiff, flac, mp3, ogg or opus")
 	f.StringVarP(&language, "language", "l", "", "Translate to an ISO language code")
 	f.BoolVar(&dry, "dry-run", false, "Print the final text without speaking")
+	f.BoolVar(&lines, "lines", false, "Speak each nonempty line as it arrives")
+	root.MarkFlagsMutuallyExclusive("lines", "output")
 	root.AddCommand(voiceCommand(), &cobra.Command{Use: "doctor", Short: "Check speech and export tools.", Args: cobra.NoArgs, RunE: doctor})
 	return root
 }
 
-func input(stdin io.Reader, file string, args []string) (string, error) {
+func input(stdin io.Reader, file string, args []string, lines bool, emit func(string) error) error {
 	if file != "" && len(args) > 0 {
-		return "", errors.New("use either -f or text arguments")
+		return errors.New("use either -f or text arguments")
 	}
-	var text string
 	if len(args) > 0 {
-		text = strings.Join(args, " ")
-	} else {
-		if file != "" && file != "-" {
-			f, err := os.Open(file)
-			if err != nil {
-				return "", err
-			}
-			defer f.Close()
-			stdin = f
+		stdin = strings.NewReader(strings.Join(args, " "))
+	} else if file != "" && file != "-" {
+		f, err := os.Open(file)
+		if err != nil {
+			return err
 		}
+		defer f.Close()
+		stdin = f
+	}
+	process := func(text string) error {
+		if !utf8.ValidString(text) || strings.ContainsRune(text, 0) {
+			return errors.New("expected UTF-8 text without NUL bytes")
+		}
+		return emit(text)
+	}
+	if !lines {
 		data, err := io.ReadAll(stdin)
 		if err != nil {
-			return "", err
+			return err
 		}
-		text = string(data)
+		text := strings.TrimSpace(string(data))
+		if text == "" {
+			return errors.New("expected nonempty text")
+		}
+		return process(text)
 	}
-	text = strings.TrimSpace(text)
-	if text == "" || !utf8.ValidString(text) || strings.ContainsRune(text, 0) {
-		return "", errors.New("expected nonempty UTF-8 text")
+	s := bufio.NewScanner(stdin)
+	s.Buffer(nil, 1<<20)
+	for n := 1; s.Scan(); n++ {
+		if text := strings.TrimSpace(s.Text()); text != "" {
+			if err := process(text); err != nil {
+				return fmt.Errorf("line %d: %w", n, err)
+			}
+		}
 	}
-	return text, nil
+	return s.Err()
 }

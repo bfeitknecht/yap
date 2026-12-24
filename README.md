@@ -17,6 +17,16 @@ open --raw note.txt | ./bin/yap -v hush
 
 Use `go build -o bin/yap .` to build only the CLI. The binary uses external speech engines. The Nix shell supplies eSpeak NG and FFmpeg.
 
+## Pipes
+
+`yap` normally waits for the end of input. Use `--lines` with a live transcript.
+It translates and speaks each nonempty line in order. Each line must be under 1 MiB.
+Use `--dry-run` to pipe the text to another command. File export needs one complete input.
+
+```nu
+open --raw transcript.txt | ./bin/yap --lines -v intercom
+```
+
 ## Voices
 
 macOS uses `say` by default. Use `-v Whisper` if you have that Apple voice.
