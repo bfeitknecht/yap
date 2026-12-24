@@ -8,8 +8,30 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 )
+
+type audioOptions struct {
+	hz, bits        int
+	trim, normalize bool
+}
+
+func (a audioOptions) validate(format string) error {
+	if format == "" && (a.trim || a.normalize) {
+		return errors.New("--trim and --normalize require -o")
+	}
+	if format != "wav" && format != "aiff" && (a.hz != 48000 || a.bits != 24) {
+		return errors.New("custom sample rate and bit depth require WAV or AIFF output")
+	}
+	if a.bits != 16 && a.bits != 24 {
+		return errors.New("bit depth must be 16 or 24")
+	}
+	if a.hz < 8000 || a.hz > 192000 {
+		return errors.New("sample rate must be 8000–192000 Hz")
+	}
+	return nil
+}
 
 func outputFormat(path, format string) (string, error) {
 	if path == "" {
@@ -33,8 +55,21 @@ func outputFormat(path, format string) (string, error) {
 	return "", fmt.Errorf("unknown audio format %q; use --format", format)
 }
 
-func export(ctx context.Context, e engine, text, path, format string, stdout io.Writer) error {
-	dir, err := os.MkdirTemp("", "yap-")
+func (a audioOptions) export(ctx context.Context, e engine, text, path, format string, stdout io.Writer) error {
+	parent := ""
+	if path != "-" {
+		absolute, err := filepath.Abs(path)
+		if err != nil {
+			return err
+		}
+		parent = filepath.Dir(absolute)
+		if _, err := os.Lstat(path); err == nil {
+			return fmt.Errorf("%s already exists; choose a new filename", path)
+		} else if !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+	}
+	dir, err := os.MkdirTemp(parent, ".yap-")
 	if err != nil {
 		return err
 	}
@@ -46,17 +81,28 @@ func export(ctx context.Context, e engine, text, path, format string, stdout io.
 	if err := e.speak(ctx, text, source); err != nil {
 		return err
 	}
-	return encode(ctx, source, path, format, stdout)
+	return a.encode(ctx, source, path, format, stdout)
 }
 
-func encode(ctx context.Context, source, path, format string, stdout io.Writer) error {
+func (a audioOptions) encode(ctx context.Context, source, path, format string, stdout io.Writer) error {
 	encoded := filepath.Join(filepath.Dir(source), "output."+format)
-	args := []string{"-nostdin", "-v", "error", "-i", source, "-ar", "48000", "-ac", "1"}
+	args := []string{"-nostdin", "-v", "error", "-abort_on", "empty_output", "-i", source, "-ar", strconv.Itoa(a.hz), "-ac", "1"}
+	var filters []string
+	if a.trim {
+		const edge = "silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.01"
+		filters = append(filters, edge, "areverse", edge, "areverse")
+	}
+	if a.normalize {
+		filters = append(filters, "loudnorm=I=-16:TP=-1.5:LRA=11")
+	}
+	if len(filters) > 0 {
+		args = append(args, "-af", strings.Join(filters, ","))
+	}
 	switch format {
 	case "wav":
-		args = append(args, "-c:a", "pcm_s24le")
+		args = append(args, "-c:a", fmt.Sprintf("pcm_s%dle", a.bits))
 	case "aiff":
-		args = append(args, "-c:a", "pcm_s24be")
+		args = append(args, "-c:a", fmt.Sprintf("pcm_s%dbe", a.bits))
 	case "ogg":
 		args = append(args, "-c:a", "libvorbis")
 	case "opus":
@@ -67,23 +113,14 @@ func encode(ctx context.Context, source, path, format string, stdout io.Writer) 
 	if err := c.Run(); err != nil {
 		return fmt.Errorf("ffmpeg: %w", err)
 	}
+	if path != "-" {
+		return os.Link(encoded, path)
+	}
 	f, err := os.Open(encoded)
 	if err != nil {
 		return err
 	}
 	defer f.Close()
-	if path == "-" {
-		_, err = io.Copy(stdout, f)
-		return err
-	}
-	dest, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0666)
-	if err != nil {
-		return err
-	}
-	_, err = io.Copy(dest, f)
-	closeErr := dest.Close()
-	if err != nil {
-		return err
-	}
-	return closeErr
+	_, err = io.Copy(stdout, f)
+	return err
 }

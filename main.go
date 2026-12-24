@@ -24,6 +24,7 @@ func main() {
 
 func command() *cobra.Command {
 	var file, voice, language, output, format string
+	var audio audioOptions
 	var rate int
 	var dry, lines bool
 	root := &cobra.Command{
@@ -45,6 +46,9 @@ func command() *cobra.Command {
 			}
 			codec, err := outputFormat(output, format)
 			if err != nil {
+				return err
+			}
+			if err := audio.validate(codec); err != nil {
 				return err
 			}
 			ctx := cmd.Context()
@@ -72,7 +76,7 @@ func command() *cobra.Command {
 				if output == "" {
 					return engine.speak(ctx, text, "")
 				}
-				return export(ctx, engine, text, output, codec, cmd.OutOrStdout())
+				return audio.export(ctx, engine, text, output, codec, cmd.OutOrStdout())
 			})
 		},
 	}
@@ -82,6 +86,10 @@ func command() *cobra.Command {
 	f.StringVarP(&file, "file", "f", "", "Read a UTF-8 file or - for stdin")
 	f.StringVarP(&output, "output", "o", "", "Write audio to a file or - for stdout")
 	f.StringVar(&format, "format", "", "wav, aiff, flac, mp3, ogg or opus")
+	f.IntVar(&audio.hz, "sample-rate", 48000, "WAV or AIFF sample rate in Hz")
+	f.IntVar(&audio.bits, "bit-depth", 24, "WAV or AIFF PCM depth (16 or 24)")
+	f.BoolVar(&audio.trim, "trim", false, "Trim leading and trailing silence on export")
+	f.BoolVar(&audio.normalize, "normalize", false, "Normalize exported speech to -16 LUFS")
 	f.StringVarP(&language, "language", "l", "", "Translate to an ISO language code")
 	f.BoolVar(&dry, "dry-run", false, "Print the final text without speaking")
 	f.BoolVar(&lines, "lines", false, "Speak each nonempty line as it arrives")

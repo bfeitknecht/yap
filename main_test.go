@@ -130,11 +130,42 @@ func TestExport(t *testing.T) {
 	}
 	for format, magic := range map[string]string{"wav": "RIFF", "aiff": "FORM", "flac": "fLaC", "mp3": "ID3", "ogg": "OggS", "opus": "OggS"} {
 		var buf bytes.Buffer
-		if err := encode(t.Context(), source, "-", format, &buf); err != nil {
+		a := audioOptions{hz: 48000, bits: 24}
+		if err := a.encode(t.Context(), source, "-", format, &buf); err != nil {
 			t.Fatal(err)
 		}
 		if !bytes.HasPrefix(buf.Bytes(), []byte(magic)) {
 			t.Errorf("invalid %s header", format)
+		}
+	}
+}
+
+func TestPCM(t *testing.T) {
+	dir := t.TempDir()
+	source := filepath.Join(dir, "silence.wav")
+	dest := filepath.Join(dir, "sample.wav")
+	if err := exec.Command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "anullsrc", "-t", "0.1", source).Run(); err != nil {
+		t.Fatal(err)
+	}
+	a := audioOptions{hz: 44100, bits: 16, normalize: true}
+	if err := a.encode(t.Context(), source, dest, "wav", nil); err != nil {
+		t.Fatal(err)
+	}
+	out, err := exec.Command("ffprobe", "-v", "error", "-show_entries", "stream=sample_rate,bits_per_sample,channels", "-of", "csv=p=0", dest).Output()
+	if err != nil || strings.TrimSpace(string(out)) != "44100,1,16" {
+		t.Fatalf("%s %v", out, err)
+	}
+	if err := a.export(t.Context(), engine{}, "", dest, "wav", nil); err == nil || !strings.Contains(err.Error(), "already exists") {
+		t.Fatalf("expected existing file error, got %v", err)
+	}
+	a.trim = true
+	var buf bytes.Buffer
+	if err := a.encode(t.Context(), source, "-", "aiff", &buf); err == nil || buf.Len() != 0 {
+		t.Fatal("trimming silence should not publish an empty clip")
+	}
+	for _, args := range [][]string{{"--trim"}, {"--bit-depth", "8", "-o", "file.wav"}, {"--sample-rate", "44100", "-o", "file.opus"}} {
+		if _, err := run(t, "test", append(args, "--dry-run")...); err == nil {
+			t.Fatalf("accepted %v", args)
 		}
 	}
 }

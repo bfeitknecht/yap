@@ -60,6 +60,14 @@ Use `--format` to override it. `-o -` writes WAV to stdout by default.
 FFmpeg converts to 48 kHz mono. WAV and AIFF use 24-bit PCM.
 Choose a new filename. `yap` refuses to overwrite files.
 
+```nu
+./bin/yap -v probe --sample-rate 44100 --bit-depth 16 --trim --normalize -o probe.wav "ready"
+```
+
+WAV and AIFF support 16 or 24 bits and 8000 to 192000 Hz. `--trim` cuts
+silence at both ends and keeps internal pauses. `--normalize` targets
+−16 LUFS. Use a local filesystem with hard links for file export.
+
 ## Development
 
 The [Bun demo](web/) shows proposed commands. Pick a voice, language and output.
