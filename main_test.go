@@ -131,7 +131,7 @@ func TestExport(t *testing.T) {
 	}
 	for format, magic := range map[string]string{"wav": "RIFF", "aiff": "FORM", "flac": "fLaC", "mp3": "ID3", "ogg": "OggS", "opus": "OggS"} {
 		var buf bytes.Buffer
-		a := audioOptions{hz: 48000, bits: 24, effect: map[string]string{"wav": "robot", "flac": "lofi", "ogg": "radio", "aiff": "echo"}[format], pitch: 3}
+		a := audioOptions{hz: 48000, bits: 24, pitch: 3}
 		if err := a.encode(t.Context(), source, "-", format, &buf); err != nil {
 			t.Fatal(err)
 		}

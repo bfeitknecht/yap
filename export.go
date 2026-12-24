@@ -17,21 +17,10 @@ import (
 type audioOptions struct {
 	hz, bits        int
 	trim, normalize bool
-	effect          string
 	pitch           int
 }
 
-var effects = map[string]string{
-	"radio": "highpass=f=350,lowpass=f=3200,acompressor=threshold=0.08:ratio=5:makeup=2",
-	"robot": "tremolo=f=42:d=0.8,flanger=delay=2:depth=1:width=60",
-	"echo":  "aecho=0.8:0.75:110|220:0.4|0.2",
-	"lofi":  "lowpass=f=3700,acrusher=bits=7:samples=4:mix=0.8",
-}
-
 func (a audioOptions) validate(format string) error {
-	if a.effect != "" && effects[a.effect] == "" {
-		return errors.New("effect must be radio, robot, echo or lofi")
-	}
 	if a.pitch < -12 || a.pitch > 12 {
 		return errors.New("pitch must be -12 to 12 semitones")
 	}
@@ -112,9 +101,6 @@ func (a audioOptions) encode(ctx context.Context, source, path, format string, s
 	if a.pitch != 0 {
 		ratio := math.Exp2(float64(a.pitch) / 12)
 		filters = append(filters, fmt.Sprintf("aresample=48000,asetrate=%d,aresample=48000,atempo=%.6f", int(math.Round(48000*ratio)), 1/ratio))
-	}
-	if a.effect != "" {
-		filters = append(filters, effects[a.effect])
 	}
 	if a.normalize {
 		filters = append(filters, "loudnorm=I=-16:TP=-1.5:LRA=11")

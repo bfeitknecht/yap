@@ -37,9 +37,8 @@ are eSpeak NG presets. Each sets a pitch, rate and voice variant.
 Use `voices --all` to see the installed variants. Copy the full `espeak:` name.
 Use `yap doctor` to check the executables on your path.
 
-Use `--effect radio`, `robot`, `echo` or `lofi` for playback or export.
-`-p` shifts pitch in semitones from −12 to 12. Effects require FFmpeg.
-Processed playback uses ALSA on Linux and `afplay` on macOS.
+`-p` shifts pitch in semitones from −12 to 12. Pitch shifts require FFmpeg.
+Pitch-shifted playback uses ALSA on Linux and `afplay` on macOS.
 
 Hawking used the [CallText 5010 emulator](https://hawkingsvoice.com/).
 I could not verify redistribution rights for its firmware. `klatt` uses eSpeak NG.
@@ -75,7 +74,7 @@ silence at both ends and keeps internal pauses. `--normalize` targets
 ## Strudel sample packs
 
 ```nu
-./bin/yap --pack droids -v droid --effect robot --trim -o droids.zip "roger roger" "negative" "ready"
+./bin/yap --pack droids -v droid --trim -o droids.zip "roger roger" "negative" "ready"
 ./bin/yap --pack calls -f calls.txt -o calls.zip
 ```
 

@@ -32,7 +32,7 @@ func command() *cobra.Command {
 		Short: "Speak text or export an audio file.",
 		Example: `  yap -v droid "roger roger"
   yap -l de -o greeting.wav "good morning"
-  yap -v missile --effect radio -o launch.wav "ready"
+  yap -v missile -p -3 -o launch.wav "ready"
   yap --pack droids -o droids.zip "roger" "negative"`,
 		Args: cobra.ArbitraryArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -94,7 +94,7 @@ func command() *cobra.Command {
 					return err
 				}
 				if output == "" {
-					if audio.effect != "" || audio.pitch != 0 {
+					if audio.pitch != 0 {
 						return audio.export(ctx, engine, text, "", "wav", nil)
 					}
 					return engine.speak(ctx, text, "")
@@ -110,7 +110,6 @@ func command() *cobra.Command {
 	f.StringVarP(&output, "output", "o", "", "Write audio to a file or - for stdout")
 	f.StringVar(&pack, "pack", "", "Create a named Strudel ZIP from arguments or input lines")
 	f.IntVarP(&audio.pitch, "pitch", "p", 0, "Shift pitch in semitones (-12 to 12)")
-	f.StringVar(&audio.effect, "effect", "", "Apply radio, robot, echo or lofi")
 	f.StringVar(&format, "format", "", "wav, aiff, flac, mp3, ogg or opus")
 	f.IntVar(&audio.hz, "sample-rate", 48000, "WAV or AIFF sample rate in Hz")
 	f.IntVar(&audio.bits, "bit-depth", 24, "WAV or AIFF PCM depth (16 or 24)")
