@@ -9,7 +9,7 @@ just build
 ./bin/yap voices
 ./bin/yap voices --all
 ./bin/yap -v espeak:robosoft4 "system ready"
-./bin/yap -v droid -r 190 "roger roger"
+./bin/yap -v narrator -r 190 "So here's what happened."
 open --raw note.txt | ./bin/yap -v hush
 ./bin/yap -f note.txt -o note.wav
 ./bin/yap -o - "hello" | save hello.wav
@@ -32,7 +32,12 @@ open --raw transcript.txt | ./bin/yap --lines -v intercom
 macOS uses `say` by default. Use `-v Whisper` if you have that Apple voice.
 Linux uses eSpeak NG. `yap voices` or `yap -v '?'` lists the choices.
 
-`droid`, `hal`, `missile`, `klatt`, `hush`, `intercom`, `probe` and `mainframe`
+For British narration, try `narrator` (Daniel, 178 wpm) or `story` (Serena, 160 wpm).
+Use `scot` for Scottish English (Fiona, 168 wpm).
+Each preset uses the named macOS voice when installed. Otherwise it uses
+the corresponding eSpeak NG accent. `yap voices` shows the active engine.
+
+`hal`, `missile`, `klatt`, `hush`, `intercom`, `probe` and `mainframe`
 are eSpeak NG presets. Each sets a pitch, rate and voice variant.
 Use `voices --all` to see the installed variants. Copy the full `espeak:` name.
 Use `yap doctor` to check the executables on your path.
@@ -74,7 +79,7 @@ silence at both ends and keeps internal pauses. `--normalize` targets
 ## Strudel sample packs
 
 ```nu
-./bin/yap --pack droids -v droid --trim -o droids.zip "roger roger" "negative" "ready"
+./bin/yap --pack cues -v narrator --trim -o cues.zip "stand by" "negative" "ready"
 ./bin/yap --pack calls -f calls.txt -o calls.zip
 ```
 

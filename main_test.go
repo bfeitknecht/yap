@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -100,10 +101,30 @@ func TestPresetVoices(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		if e.name == "say" {
+			if !slices.Contains(e.args, p.native) {
+				t.Errorf("%s: wrong native voice: %v", p.name, e.args)
+			}
+			continue
+		}
+		if !slices.Contains(e.args, p.accent+"+"+p.variant) {
+			t.Errorf("%s: wrong accent: %v", p.name, e.args)
+		}
 		e.args = append(e.args, "-q")
 		if err := e.speak(t.Context(), "hello", ""); err != nil {
 			t.Errorf("%s: %v", p.name, err)
 		}
+	}
+}
+
+func TestNarration(t *testing.T) {
+	voices := []byte("Daniel              en_GB    # Hello\nFiona (Enhanced)    en_GB    # Hello\n")
+	if appleName(voices, "daniel") != "Daniel" || appleName(voices, "Fiona") != "" {
+		t.Fatal("expected exact installed names")
+	}
+	e, target, err := resolve(t.Context(), "narrator", "de", 193)
+	if err != nil || target != "de" || !slices.Contains(e.args, "de+m3") || !slices.Contains(e.args, "193") {
+		t.Fatal(e, target, err)
 	}
 }
 
@@ -143,7 +164,7 @@ func TestExport(t *testing.T) {
 
 func TestPack(t *testing.T) {
 	var out bytes.Buffer
-	err := writePack("-", "droid", &out, strings.NewReader("first\n\nsecond\n"), "", nil, func(text string, w io.Writer) error { _, err := io.WriteString(w, text); return err })
+	err := writePack("-", "calls", &out, strings.NewReader("first\n\nsecond\n"), "", nil, func(text string, w io.Writer) error { _, err := io.WriteString(w, text); return err })
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -151,7 +172,7 @@ func TestPack(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for name, want := range map[string]string{"droid-000.wav": "first", "droid-001.wav": "second", "strudel.json": `{"droid":["droid-000.wav","droid-001.wav"]}`} {
+	for name, want := range map[string]string{"calls-000.wav": "first", "calls-001.wav": "second", "strudel.json": `{"calls":["calls-000.wav","calls-001.wav"]}`} {
 		f, err := z.Open(name)
 		if err != nil {
 			t.Fatal(err)

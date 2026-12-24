@@ -11,12 +11,12 @@ test("live speech reads each prompt from stdin and returns audio", () => {
 });
 
 test("send quoted speech to the binary and return WAV to the browser", () => {
-  expect(command(`yap -v droid "roger roger"`).args).toEqual([
-    "--voice=droid",
+  expect(command(`yap -v narrator "plot twist"`).args).toEqual([
+    "--voice=narrator",
     "--output=-",
     "--format=wav",
     "--",
-    "roger roger",
+    "plot twist",
   ]);
 });
 

@@ -14,7 +14,7 @@ import (
 
 func writePack(path, name string, stdout io.Writer, stdin io.Reader, source string, args []string, render func(string, io.Writer) error) error {
 	if !regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9_-]{0,63}$`).MatchString(name) {
-		return errors.New("use a pack name such as droids or radio_1")
+		return errors.New("use a pack name such as calls or radio_1")
 	}
 	parent := ""
 	if path != "-" {

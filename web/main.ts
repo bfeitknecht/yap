@@ -12,7 +12,8 @@ let stdin = "";
 let stream = "";
 let suggest = true;
 let active: AbortController | undefined;
-const sample = 'yap -v droid "roger roger"';
+const sample =
+  document.querySelector<HTMLButtonElement>("button[data-line]")!.dataset.line!;
 const term = await open();
 
 async function open() {

@@ -20,17 +20,19 @@ type engine struct {
 }
 
 var presets = []struct {
-	name, variant string
-	pitch, rate   int
+	name, variant, accent, native string
+	pitch, rate                   int
 }{
-	{"droid", "UniRobot", 75, 195},
-	{"missile", "m3", 38, 155},
-	{"hal", "m2", 24, 125},
-	{"klatt", "klatt", 50, 145},
-	{"hush", "whisper", 45, 150},
-	{"intercom", "announcer", 46, 165},
-	{"probe", "anikaRobot", 72, 180},
-	{"mainframe", "robosoft3", 33, 115},
+	{"narrator", "m3", "en-gb-x-rp", "Daniel", 45, 178},
+	{"story", "f3", "en-gb", "Serena", 51, 160},
+	{"scot", "f2", "en-gb-scotland", "Fiona", 48, 168},
+	{"missile", "m3", "en-us", "", 38, 155},
+	{"hal", "m2", "en-us", "", 24, 125},
+	{"klatt", "klatt", "en-us", "", 50, 145},
+	{"hush", "whisper", "en-us", "", 45, 150},
+	{"intercom", "announcer", "en-us", "", 46, 165},
+	{"probe", "anikaRobot", "en-us", "", 72, 180},
+	{"mainframe", "robosoft3", "en-us", "", 33, 115},
 }
 
 func voiceCommand() *cobra.Command {
@@ -63,34 +65,38 @@ func variants(ctx context.Context) ([]string, error) {
 
 func listVoices(cmd *cobra.Command, all bool) error {
 	w := cmd.OutOrStdout()
+	var native []byte
+	var names []string
+	var err error
 	if runtime.GOOS == "darwin" {
+		native, err = appleVoices(cmd.Context())
+		if err != nil {
+			return err
+		}
 		fmt.Fprintln(w, "default      macOS say")
 	} else {
 		fmt.Fprintln(w, "default      eSpeak NG")
 	}
 	if _, err := exec.LookPath("espeak-ng"); err == nil || all || runtime.GOOS != "darwin" {
-		names, err := variants(cmd.Context())
+		names, err = variants(cmd.Context())
 		if err != nil {
 			return err
 		}
-		for _, p := range presets {
-			if slices.Contains(names, p.variant) {
-				fmt.Fprintf(w, "%-12s eSpeak NG preset (%s, %d wpm)\n", p.name, p.variant, p.rate)
-			}
-		}
-		if all {
-			for _, name := range names {
-				fmt.Fprintln(w, "espeak:"+name)
-			}
+	}
+	for _, p := range presets {
+		if p.native != "" && appleName(native, p.native) != "" {
+			fmt.Fprintf(w, "%-12s say %s · %d wpm\n", p.name, p.native, p.rate)
+		} else if slices.Contains(names, p.variant) {
+			fmt.Fprintf(w, "%-12s eSpeak %s+%s · %d wpm\n", p.name, p.accent, p.variant, p.rate)
 		}
 	}
-	if runtime.GOOS == "darwin" {
-		c := exec.CommandContext(cmd.Context(), "say", "-v", "?")
-		c.Stdout = w
-		c.Stderr = cmd.ErrOrStderr()
-		return c.Run()
+	if all {
+		for _, name := range names {
+			fmt.Fprintln(w, "espeak:"+name)
+		}
 	}
-	return nil
+	_, err = w.Write(native)
+	return err
 }
 
 func resolve(ctx context.Context, voice, code string, rate int) (engine, string, error) {
@@ -112,7 +118,7 @@ func resolve(ctx context.Context, voice, code string, rate int) (engine, string,
 		return engine{}, "", fmt.Errorf("the original Hawking engine is unavailable; klatt is a separate preset")
 	}
 	if voice == "default" && runtime.GOOS == "darwin" && code == "" {
-		return apple(ctx, voice, rate)
+		return apple(voice, rate)
 	}
 	var args []string
 	var variant string
@@ -122,6 +128,18 @@ func resolve(ctx context.Context, voice, code string, rate int) (engine, string,
 			args = []string{"-p", strconv.Itoa(p.pitch)}
 			if rate == 0 {
 				rate = p.rate
+			}
+			if code == "" {
+				lang = p.accent
+				if p.native != "" && runtime.GOOS == "darwin" {
+					out, err := appleVoices(ctx)
+					if err != nil {
+						return engine{}, "", err
+					}
+					if name := appleName(out, p.native); name != "" {
+						return apple(name, rate)
+					}
+				}
 			}
 			break
 		}
@@ -140,7 +158,15 @@ func resolve(ctx context.Context, voice, code string, rate int) (engine, string,
 		lang += "+" + variant
 	} else if voice != "default" {
 		if runtime.GOOS == "darwin" && code == "" {
-			return apple(ctx, voice, rate)
+			out, err := appleVoices(ctx)
+			if err != nil {
+				return engine{}, "", err
+			}
+			name := appleName(out, voice)
+			if name == "" {
+				return engine{}, "", fmt.Errorf("voice %q is not installed; run yap voices", voice)
+			}
+			return apple(name, rate)
 		}
 		return engine{}, "", fmt.Errorf("voice %q unavailable for this language; run yap voices", voice)
 	}
@@ -170,25 +196,24 @@ func doctor(cmd *cobra.Command, _ []string) error {
 	return nil
 }
 
-func apple(ctx context.Context, voice string, rate int) (engine, string, error) {
+func appleVoices(ctx context.Context) ([]byte, error) {
+	return exec.CommandContext(ctx, "say", "-v", "?").Output()
+}
+
+func appleName(out []byte, voice string) string {
+	for line := range strings.SplitSeq(string(out), "\n") {
+		fields := strings.Fields(strings.SplitN(line, "#", 2)[0])
+		if len(fields) > 1 && strings.EqualFold(strings.Join(fields[:len(fields)-1], " "), voice) {
+			return strings.Join(fields[:len(fields)-1], " ")
+		}
+	}
+	return ""
+}
+
+func apple(voice string, rate int) (engine, string, error) {
 	var args []string
 	if voice != "default" {
-		out, err := exec.CommandContext(ctx, "say", "-v", "?").Output()
-		if err != nil {
-			return engine{}, "", err
-		}
-		found := false
-		for line := range strings.SplitSeq(string(out), "\n") {
-			fields := strings.Fields(strings.SplitN(line, "#", 2)[0])
-			if len(fields) > 1 && strings.EqualFold(strings.Join(fields[:len(fields)-1], " "), voice) {
-				args = append(args, "-v", strings.Join(fields[:len(fields)-1], " "))
-				found = true
-				break
-			}
-		}
-		if !found {
-			return engine{}, "", fmt.Errorf("voice %q is not installed; run yap voices", voice)
-		}
+		args = append(args, "-v", voice)
 	}
 	if rate != 0 {
 		args = append(args, "-r", strconv.Itoa(rate))

@@ -30,10 +30,10 @@ func command() *cobra.Command {
 	root := &cobra.Command{
 		Use:   "yap [flags] [text...]",
 		Short: "Speak text or export an audio file.",
-		Example: `  yap -v droid "roger roger"
+		Example: `  yap -v narrator "So here's what happened."
   yap -l de -o greeting.wav "good morning"
   yap -v missile -p -3 -o launch.wav "ready"
-  yap --pack droids -o droids.zip "roger" "negative"`,
+  yap --pack calls -o calls.zip "stand by" "ready"`,
 		Args: cobra.ArbitraryArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if voice == "?" {
