@@ -13,6 +13,7 @@ body {
   width: min(91%, 90rem);
   height: 100dvh;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
   gap: clamp(1rem, 4vh, 3rem);
 }
@@ -65,6 +66,7 @@ button:disabled {
 }
 main {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto;
   min-width: 0;
   gap: 1rem;
@@ -77,7 +79,7 @@ main {
 }
 #terminal,
 #terminal textarea {
-  font-size: 16px;
+  font-size: 16px !important;
   caret-color: transparent;
 }
 #monitor {
@@ -112,6 +114,7 @@ nav {
     flex-wrap: nowrap;
     overflow-x: auto;
     scrollbar-width: none;
+    min-width: 0;
   }
   nav a,
   nav button {
@@ -125,5 +128,18 @@ nav {
     gap: 1rem;
     padding-bottom: env(safe-area-inset-bottom);
     box-sizing: border-box;
+  }
+}
+@media (max-height: 480px) {
+  body,
+  main {
+    gap: 0.25rem;
+  }
+  header,
+  footer {
+    padding: 0;
+  }
+  #wave {
+    height: 24px;
   }
 }

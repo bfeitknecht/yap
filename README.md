@@ -6,7 +6,7 @@ A local-first speech CLI inspired by macOS `say`.
 direnv allow
 just build
 ./bin/yap "hello world"
-./bin/yap voices
+./bin/yap -v '?'
 ./bin/yap -v espeak:robosoft4 "system ready"
 ./bin/yap -v narrator -r 190 "So here's what happened."
 open --raw note.txt | ./bin/yap -v hush
@@ -24,13 +24,27 @@ Use `--dry-run` to pipe the text to another command. File export needs one compl
 
 ```nu
 open --raw transcript.txt | ./bin/yap --lines -v intercom
+hex transcribe recording.m4a | ./bin/yap -l de
+hex dictation stop --print | ./bin/yap -v story
 ```
+
+[Hex](https://github.com/anomalyco/hex/blob/dev/docs/cli.md) handles recording and recognition.
+Start dictation in Hex before you use `stop --print`.
+For live input, pipe one final transcript per line. `yap` speaks each line once.
 
 ## Voices
 
-The Nix shell includes Piper and a 77 MB English voice model on Linux and Apple Silicon.
-The model runs locally. `yap voices` lists all presets and installed voices.
-The `say` shortcut `yap -v '?'` prints the same list.
+The Nix shell includes English, German, French and Spanish Piper models.
+Use `yap -v '?'` to list presets, installed voices and available packs.
+Use `-v piper:ja` to speak Japanese text without translation.
+The first use of an extra voice downloads its model and configuration from
+[Piper](https://huggingface.co/rhasspy/piper-voices/tree/6f75de497640247e030d7607ac2a5fe335b6f8e9).
+`yap` checks both SHA-256 hashes and saves the files in the user cache under `yap`.
+Check the model card beside each voice for its terms.
+
+The CLI and demo share a local worker over a private Unix socket.
+It keeps the translator and the last two voice models in memory.
+It exits after 90 seconds without a request.
 
 | Preset               | VCTK speaker | Target rate |
 | -------------------- | ------------ | ----------- |
@@ -46,15 +60,18 @@ Piper treats `-r` as an approximate rate. It needs the model path in
 Without the model, macOS uses `say` and Linux uses eSpeak NG. `narrator` and
 `story` use Daniel and Serena when installed, or British eSpeak NG otherwise.
 You can also select an installed Apple voice directly, such as `-v Whisper`.
+Apple supplies these voices through macOS. The project does not distribute them.
 
 [Piper VCTK medium](https://huggingface.co/rhasspy/piper-voices/blob/6f75de497640247e030d7607ac2a5fe335b6f8e9/en/en_GB/vctk/medium/MODEL_CARD)
 uses [VCTK 0.92](https://datashare.ed.ac.uk/handle/10283/3443) by Junichi Yamagishi,
 Christophe Veaux and Kirsten MacDonald ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
+The French voice uses [SIWIS](https://datashare.ed.ac.uk/handle/10283/2353) (CC BY 4.0).
+The German and Spanish voices use the [Thorsten](https://github.com/thorstenMueller/Thorsten-Voice)
+and [Davefx](https://github.com/OHF-Voice/voice-datasets) datasets (CC0).
 
 `hal`, `missile`, `klatt`, `hush`, `intercom`, `probe` and `mainframe`
 are eSpeak NG presets. Each sets a pitch, rate and voice variant.
 Select a variant with its full `espeak:` name.
-Use `yap doctor` to check the executables on your path.
 
 `-p` shifts pitch in semitones from −12 to 12. Pitch shifts require FFmpeg.
 Pitch-shifted playback uses ALSA on Linux and `afplay` on macOS.
@@ -69,12 +86,12 @@ I could not verify redistribution rights for its firmware. `klatt` uses eSpeak N
 ./bin/yap -l ja -o greeting.wav "good morning"
 ```
 
-Start LibreTranslate separately. Install the language models you need.
-`-l` sends text to `http://127.0.0.1:5000/translate`. Set `YAP_TRANSLATE_URL`
-to use another endpoint. `--dry-run` still sends the text for translation.
-Use two-letter codes. A region such as `pt-BR` selects the speech accent.
-Piper supports English here. For other target languages, `default`, `narrator` and
-`story` use eSpeak NG. Both the translator and the voice must support the language.
+The Nix shell includes [M2M100 int8](https://huggingface.co/jncraton/m2m100_418M-ct2-int8)
+(about 496 MB). `-l` detects the source language and translates locally.
+Short phrases can cause detection errors. Use `--dry-run` to check the translation
+without downloading a voice. Use a two-letter target code. `es-MX` and `en-US`
+select regional voices. The default uses Piper where available, then eSpeak NG.
+Translation and speech support different sets of languages.
 
 ## Export
 
@@ -111,7 +128,7 @@ Press Enter to try the example. Type to replace it. Use the arrow keys for histo
 The terminal runs `bin/yap` directly. It plays WAV audio in the browser.
 Use `-o` with a filename to download clips or ZIP packs. Drop a text file
 up to 4 KiB onto the terminal to use `-f -`. The browser cannot open host paths.
-Use `yap --lines` for successive prompts. Press Ctrl+D to exit that mode.
+Use `yap --lines` for successive prompts. Send a blank line or press Ctrl+D to exit that mode.
 
 ```nu
 just

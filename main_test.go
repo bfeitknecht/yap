@@ -3,10 +3,7 @@ package main
 import (
 	"archive/zip"
 	"bytes"
-	"encoding/json"
 	"io"
-	"net/http"
-	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -80,18 +77,16 @@ func TestInput(t *testing.T) {
 }
 
 func TestTranslation(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var body map[string]string
-		if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body["q"] != "hello" || body["target"] != "de" || body["source"] != "auto" {
-			t.Errorf("unexpected request: %v", body)
-		}
-		w.Write([]byte(`{"translatedText":"Hallo"}`))
-	}))
-	defer server.Close()
-	t.Setenv("YAP_TRANSLATE_URL", server.URL)
-	out, err := run(t, "", "--language", "de", "--dry-run", "hello")
-	if err != nil || out != "Hallo\n" {
+	if os.Getenv("YAP_TRANSLATION") == "" {
+		t.Skip("enter the Nix shell")
+	}
+	out, err := run(t, "hello\nThis is a test.\n", "--language", "de", "--lines", "--dry-run")
+	if err != nil || out != "Hallo\nDas ist ein Test.\n" {
 		t.Fatalf("%q, %v", out, err)
+	}
+	out, err = run(t, "hello", "-l", "de", "-o", "-")
+	if err != nil || !strings.HasPrefix(out, "RIFF") || len(out) < 1000 {
+		t.Fatalf("German WAV: %d bytes, %v", len(out), err)
 	}
 }
 
@@ -132,11 +127,17 @@ func TestNeuralVoices(t *testing.T) {
 	}
 	for _, name := range []string{"default", "narrator", "story", "news", "guide", "piper:p226"} {
 		e, _, err := resolve(t.Context(), name, "", 190)
-		if err != nil || e.name != "piper" || !slices.Contains(e.args, "--length-scale") {
+		if err != nil || e.name != "piper" || e.rate != 190 {
 			t.Fatal(name, e, err)
 		}
-		if (name == "default" || name == "narrator" || name == "piper:p226") && !slices.Contains(e.args, "95") {
+		if (name == "default" || name == "narrator" || name == "piper:p226") && e.speaker != 95 {
 			t.Fatal(name, e)
+		}
+	}
+	for _, code := range []string{"de", "fr", "ja", "es-MX", "en-US"} {
+		e, _, err := resolve(t.Context(), "default", code, 0)
+		if err != nil || e.name != "piper" || e.pack != packs[strings.ToLower(code)] {
+			t.Fatal(code, e, err)
 		}
 	}
 	for _, name := range []string{"piper:p999", "scot"} {
@@ -161,12 +162,12 @@ func TestNarration(t *testing.T) {
 }
 
 func TestVariants(t *testing.T) {
-	out, err := run(t, "", "voices")
+	out, err := run(t, "", "-v", "?")
 	if err != nil || !strings.Contains(out, "espeak:UniRobot\n") {
 		t.Fatalf("%q, %v", out, err)
 	}
-	if alias, err := run(t, "", "-v", "?"); err != nil || alias != out {
-		t.Fatalf("voice lists differ: %v", err)
+	if text, err := run(t, "", "--dry-run", "voices", "completion", "doctor"); err != nil || text != "voices completion doctor\n" {
+		t.Fatalf("expected plain text: %q, %v", text, err)
 	}
 	for _, voice := range []string{"espeak:UniRobot", "espeak:not-a-voice"} {
 		out, err = run(t, "", "--dry-run", "-v", voice, "hello")

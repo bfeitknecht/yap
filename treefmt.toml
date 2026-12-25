@@ -5,6 +5,11 @@ command = "gofmt"
 options = ["-w"]
 includes = ["*.go"]
 
+[formatter.python]
+command = "ruff"
+options = ["format", "--no-cache"]
+includes = ["*.py"]
+
 [formatter.nix]
 command = "nixfmt"
 includes = ["*.nix"]

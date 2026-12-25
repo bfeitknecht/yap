@@ -14,6 +14,7 @@
         pkgs.nixfmt
         pkgs.just
         pkgs.prettier
+        pkgs.ruff
       ];
     in
     {
@@ -23,33 +24,64 @@
           pkgs = nixpkgs.legacyPackages.${system};
           piper = pkgs.piper-tts.override {
             withTrain = false;
-            withJapanese = false;
             withHTTP = false;
             withAlignment = false;
           };
           model = "en_GB-vctk-medium.onnx";
-          fetch = name: sha256: {
-            inherit name;
+          python = pkgs.python3.withPackages (ps: [
+            (ps.toPythonModule piper)
+            ps.ctranslate2
+            ps.sentencepiece
+            ps.py3langid
+          ]);
+          fetch = base: file: sha256: {
+            name = baseNameOf file;
             path = pkgs.fetchurl {
-              url = "https://huggingface.co/rhasspy/piper-voices/resolve/6f75de497640247e030d7607ac2a5fe335b6f8e9/en/en_GB/vctk/medium/${name}";
+              url = "https://huggingface.co/${base}/${file}";
               inherit sha256;
             };
           };
-          voices = pkgs.linkFarm "yap-vctk" [
-            (fetch model "fc3d92d266b1a6c03af2a38215e0eee430ca7fb360f641d7c3dcb17c7670c0f3")
-            (fetch "${model}.json" "8cc5a7678bf893c35cb6fde5d0812fb7e2b63e1eef54db250afd525277471f2d")
+          packs = builtins.fromJSON (builtins.readFile ./voice-packs.json);
+          source = "rhasspy/piper-voices/resolve/6f75de497640247e030d7607ac2a5fe335b6f8e9";
+          voices = pkgs.linkFarm "yap-voices" (
+            builtins.concatMap
+              (
+                lang:
+                let
+                  v = packs.${lang};
+                in
+                [
+                  (fetch source v.path v.model)
+                  (fetch source "${v.path}.json" v.config)
+                ]
+              )
+              [
+                "en"
+                "de"
+                "es"
+                "fr"
+              ]
+          );
+          mt = fetch "jncraton/m2m100_418M-ct2-int8/resolve/7c1b2620a4e58dacecbd8bf89cfd6da7eb9eb7b0";
+          translation = pkgs.linkFarm "yap-m2m100" [
+            (mt "model.bin" "d6703dd9f920ff896e45c3d97b490761bed5944937b90bbe6a7245f5652542d4")
+            (mt "config.json" "4244772990e30069563e3ddfb4ad6dc95bdfd2ac3de667ea8858c9b0a8433fa8")
+            (mt "shared_vocabulary.json" "7eb5d0ff184c6095c7c10f9911c0aea492250abd12854f9c3d787c64b1c6397e")
+            (mt "sentencepiece.bpe.model" "d8f7c76ed2a5e0822be39f0a4f95a55eb19c78f4593ce609e2edbc2aea4d380a")
           ];
         in
         {
           default = pkgs.mkShellNoCC {
             CGO_ENABLED = "0";
             YAP_VCTK_MODEL = "${voices}/${model}";
+            YAP_PYTHON = "${python}/bin/python3";
+            YAP_TRANSLATION = "${translation}";
+            YAP_VOICE_URL = "https://huggingface.co/${source}/";
             packages = tools pkgs ++ [
               pkgs.treefmt
               pkgs.bun
               pkgs.espeak-ng
               pkgs.ffmpeg-headless
-              piper
             ];
           };
         }

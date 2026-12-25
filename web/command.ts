@@ -33,11 +33,6 @@ export function command(line: string) {
   if (program !== "yap") throw Error("Use yap --help to see commands.");
   const text = (args: string[]) => ({ args, format: "", download: "" });
   if (!args.length) return text(["--help"]);
-  if (["voices", "doctor", "help", "completion"].includes(args[0])) {
-    if (args.slice(1).some((s) => !/^([a-z]+|-h|--help)$/.test(s)))
-      throw Error("Invalid command options.");
-    return text(args);
-  }
   for (let i = 0; i < args.length && args[i] !== "--"; i++) {
     if (["-p", "--pitch"].includes(args[i]) && /^-\d+$/.test(args[i + 1]))
       args.splice(i, 2, `--pitch=${args[i + 1]}`);
@@ -66,7 +61,7 @@ export function command(line: string) {
   });
   if (values.help) return text(["--help"]);
   if (values.version) return text(["--version"]);
-  if (values.voice === "?") return text(["voices"]);
+  if (values.voice === "?") return text(["-v", "?"]);
   const { output, format, file, ...flags } = values;
   if (file && file !== "-")
     throw Error("Drop a text file on the terminal and use -f -.");

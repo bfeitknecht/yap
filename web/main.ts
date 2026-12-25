@@ -33,10 +33,30 @@ async function open() {
   });
   const fit = new FitAddon();
   terminal.loadAddon(fit);
+  // Ghostty focuses the host twice on open. Keep the phone keyboard closed.
+  host.inert = matchMedia("(pointer: coarse)").matches;
   terminal.open(host);
+  if (host.inert) setTimeout(() => (host.inert = false), 0);
+  host.autocapitalize = "off";
+  host.setAttribute("autocorrect", "off");
+  host.enterKeyHint = "go";
+  if (terminal.textarea) {
+    terminal.textarea.autocapitalize = "off";
+    terminal.textarea.setAttribute("autocorrect", "off");
+    terminal.textarea.enterKeyHint = "go";
+    terminal.textarea.setAttribute("aria-label", "Command");
+  }
+  const viewport = window.visualViewport;
+  if (viewport) {
+    const resize = () => {
+      if (viewport.scale === 1)
+        document.body.style.height = `${viewport.height}px`;
+    };
+    viewport.addEventListener("resize", resize);
+    resize();
+  }
   fit.fit();
   fit.observeResize();
-  if (!matchMedia("(pointer: coarse)").matches) terminal.focus();
   return terminal;
 }
 
@@ -50,7 +70,7 @@ function draw() {
   const width = Math.max(4, term.cols - 4);
   const start = Math.max(0, cursor - width + 1);
   const value = suggest
-    ? `\x1b[90m${sample}\x1b[0m`
+    ? `\x1b[90m${sample.slice(0, width)}\x1b[0m`
     : chars.slice(start, start + width).join("");
   term.write(
     `\r\x1b[2K\x1b[90m${start ? "…" : stream ? ">" : "$"}\x1b[0m ${value}\r\x1b[${cursor - start + 2}C`,
@@ -73,6 +93,10 @@ async function execute() {
   term.write(`\r\x1b[2K${stream ? ">" : "$"} ${request}\n`);
   line = "";
   cursor = 0;
+  if (!request && stream) {
+    stream = "";
+    run.textContent = "run ↵";
+  }
   if (!request || (!stream && request === "clear")) {
     if (request) term.write("\x1b[2J\x1b[3J\x1b[H");
     draw();
@@ -101,7 +125,7 @@ async function execute() {
     });
     if (res.status === 204) {
       stream = request;
-      print("# Enter a line to speak. Ctrl+D to exit.");
+      print("# Enter text to speak. Send a blank line to exit.");
     } else if (
       !res.ok ||
       res.headers.get("Content-Type")?.startsWith("text/")
@@ -121,7 +145,7 @@ async function execute() {
     );
   } finally {
     active = undefined;
-    run.textContent = "run ↵";
+    run.textContent = stream ? "send ↵" : "run ↵";
     if (status.value === "running") status.value = "ready";
     term.writeln("");
     draw();
@@ -131,6 +155,7 @@ async function execute() {
 function cancel() {
   stop();
   stream = "";
+  run.textContent = "run ↵";
   if (active) {
     active.abort();
     return;
@@ -219,6 +244,10 @@ const keys: Record<string, string> = {
 host.addEventListener(
   "keydown",
   (e) => {
+    if (e.key === "Tab") {
+      e.stopImmediatePropagation();
+      return;
+    }
     if (e.isComposing || e.code || !Object.hasOwn(keys, e.key)) return;
     e.preventDefault();
     e.stopImmediatePropagation();
@@ -233,7 +262,9 @@ for (const button of document.querySelectorAll<HTMLButtonElement>(
   "button[data-command],button[data-line]",
 )) {
   button.onclick = () => {
+    if (active) return;
     stream = "";
+    run.textContent = "run ↵";
     edit(button.dataset.command ?? button.dataset.line!);
     if (button.dataset.command) void execute();
   };
@@ -254,6 +285,7 @@ host.ondrop = async (e) => {
   }
   stdin = await file.text();
   stream = "";
+  run.textContent = "run ↵";
   edit("yap -f -");
 };
 

@@ -16,6 +16,7 @@ _deps:
 # Run Go vet and check TypeScript types.
 lint: _deps
     go vet ./...
+    ruff check --no-cache worker.py
     cd web && bun run typecheck
 
 # Test the CLI and demo.

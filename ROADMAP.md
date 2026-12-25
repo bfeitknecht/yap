@@ -2,17 +2,21 @@
 
 - [x] Build a standalone visual command demo in `web/`.
 - [x] Check CallText 5010 availability. Keep the firmware out of the distribution.
-- [x] Show the same complete list with `yap voices` and `yap -v '?'`. Check local tools with `doctor`.
+- [x] Use `yap -v '?'` for voice discovery. Remove subcommands.
 - [x] Add English narration presets for macOS and eSpeak NG.
 - [x] Use local Piper VCTK voices for English narration and expose the speaker list.
 - [x] Build the Go CLI with text, stdin, file input, voice, rate and audio output.
 - [x] Add Go checks to `just check`. Test all six encoders with silence.
 - [x] Add PCM settings, silence trimming and loudness normalization for samples.
 - [x] Add pitch and ZIP export with a Strudel manifest.
-- [x] Add `--language` with a loopback LibreTranslate endpoint by default.
+- [x] Translate offline with M2M100. Include four Piper models and fetch extra voices once.
+- [x] Reuse models across calls. Linux: `time bin/yap --pack test -o - one two three` with stdout discarded. Before: 4.47 s. After: 2.48 s cold, 1.25 s warm.
+- [ ] Add a Thai neural voice when a compatible Thai phonemizer is available in Nix.
 - [ ] Check live translation, playback and speech export on Linux and macOS. Load a sample in Strudel.
 - [x] Embed Ghostty Web directly in the page. Run the CLI through a local Bun server.
 - [x] Keep focus stable when tapping Run. Show instructions as shell comments.
+- [x] Fit the terminal to the phone keyboard. Allow Tab navigation and a blank line to exit stream mode.
+- [x] Document Hex transcript pipes. Keep recording in the external tool.
 - [x] Add browser playback, waveform preview and sample downloads.
 - [x] Process live transcripts one line at a time. On Linux, send `roger roger\n` and close stdin after 200 ms. First text output: `bin/yap --dry-run` 201 ms, `bin/yap --dry-run --lines` 3 ms.
 - [ ] Measure time to first audio with the same input on a playback device.

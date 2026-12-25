@@ -1,6 +1,11 @@
 import { expect, test } from "bun:test";
 import { command } from "./command";
 
+test("only the voice flag lists voices", () => {
+  expect(command("yap -v '?'").args).toEqual(["-v", "?"]);
+  expect(command("yap voices").format).toBe("wav");
+});
+
 test("live speech reads each prompt from stdin and returns audio", () => {
   expect(command("yap --lines -v hal")).toEqual({
     args: ["--voice=hal", "--output=-", "--"],

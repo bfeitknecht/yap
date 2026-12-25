@@ -17,7 +17,7 @@ import (
 )
 
 func main() {
-	if err := fang.Execute(context.Background(), command(), fang.WithoutManpage()); err != nil {
+	if err := fang.Execute(context.Background(), command(), fang.WithoutManpage(), fang.WithoutCompletions()); err != nil {
 		os.Exit(1)
 	}
 }
@@ -119,10 +119,7 @@ func command() *cobra.Command {
 	f.BoolVar(&dry, "dry-run", false, "Print the final text without speaking")
 	f.BoolVar(&lines, "lines", false, "Speak each nonempty line as it arrives")
 	root.MarkFlagsMutuallyExclusive("lines", "output")
-	root.AddCommand(
-		&cobra.Command{Use: "voices", Short: "List all local voices and presets.", Args: cobra.NoArgs, RunE: listVoices},
-		&cobra.Command{Use: "doctor", Short: "Check speech and export tools.", Args: cobra.NoArgs, RunE: doctor},
-	)
+	root.CompletionOptions.DisableDefaultCmd = true
 	return root
 }
 
