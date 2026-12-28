@@ -94,7 +94,6 @@ Pitch-shifted playback uses ALSA on Linux and `afplay` on macOS.
 
 ```nu
 ./bin/yap -v brian "He just gave away his queen."
-./bin/yap -v chess "Look at the knight."
 ./bin/yap -v google "Your destination is on the left."
 ./bin/yap -v tiktok "I tried this three times."
 ./bin/yap -v fred --pack cues -o cues.zip "start" "again" "stop"
@@ -106,7 +105,7 @@ Whisper, Fred, Victoria, Daniel, Samantha and Siri voices.
 
 | Reference                       | Presets                                                         |
 | ------------------------------- | --------------------------------------------------------------- |
-| Chess Simp and ChessPage1       | `brian` (also `chesssimp`), `chess`                             |
+| Chess Simp                      | `brian` (also `chesssimp`)                                      |
 | Google Translate and TikTok     | `google`, `jessie` (also `tiktok`), `influencer`                |
 | MacinTalk and Nuance            | `fred`, `victoria`, `air`, `daniel`, `samantha`, `siri`         |
 | DECtalk, CallText and Microsoft | `paul` (also `moonbase`), `hawking`, `sam`, `anna`              |
@@ -117,7 +116,7 @@ Whisper, Fred, Victoria, Daniel, Samantha and Siri voices.
 
 For the MacinTalk voices associated with “Satisfaction”, use `fred` and `victoria`.
 `air` selects Apple Whisper at 118 wpm. [Pitchfork](https://pitchfork.com/reviews/albums/80-10000-hz-legend/)
-describes a whispery MacinTalk voice. The exact Air and ChessPage1 voices are unconfirmed.
+describes a whispery MacinTalk voice. The exact Air voice is unconfirmed.
 Without Apple voice data, `air` uses an eSpeak whisper. Check `yap -v '?'` for the active engine.
 
 On Linux, the Nix shell includes [outSPOKEN](https://github.com/tgeczy/outspoken-speech).
@@ -193,6 +192,22 @@ Use `yap --lines` for successive prompts. Send a blank line or press Ctrl+D to e
 just
 just serve
 ```
+
+## Deployment
+
+The public demo at `https://yap.0xbf.ch` is a Knative service in the `whimsy` namespace.
+Nix builds the amd64 image. It includes the bundled models, Japanese and Zürich German.
+
+```nu
+just publish v0.1.0
+(kn service create yap -n whimsy --image ghcr.io/bfeitknecht/yap:v0.1.0 --port 8080
+  --node-selector kubernetes.io/arch=amd64 --scale-max 1
+  --request cpu=250m,memory=1Gi --limit cpu=2,memory=2Gi)
+```
+
+`YAP_ORIGIN` starts the public mode. It accepts requests from that origin only.
+It limits commands to 500 characters, runs two commands at a time and allows
+20 commands per client each minute. It never downloads voices.
 
 `just build` writes static assets to `web/dist/`. The terminal needs the local Bun server to run commands.
 Run `just fmt` and `just check` before you commit.

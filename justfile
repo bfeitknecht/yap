@@ -44,3 +44,7 @@ voice code:
 serve port="8080": _deps
     go build -o bin/yap .
     cd web && bun run serve {{ quote(port) }}
+
+# Build the amd64 demo image and push it to GHCR. Log in with skopeo first.
+publish tag:
+    $(nix build --no-link --print-out-paths .#image) | nix run --inputs-from . nixpkgs#skopeo -- copy docker-archive:/dev/stdin {{ quote("docker://ghcr.io/bfeitknecht/yap:" + tag) }}

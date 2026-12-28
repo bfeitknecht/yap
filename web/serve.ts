@@ -23,39 +23,57 @@ function install(code: string) {
 }
 
 const port = Number(process.argv[2] ?? 8080);
+// Public mode: serve one HTTPS origin behind a proxy and limit each client.
+const site = process.env.YAP_ORIGIN;
+const counts = new Map<string, number>();
+let running = 0;
+if (site) setInterval(() => counts.clear(), 60000);
+
+function busy(req: Request) {
+  const client = req.headers.get("x-forwarded-for")?.split(",")[0] ?? "";
+  const count = (counts.get(client) ?? 0) + 1;
+  counts.set(client, count);
+  return count > 20 || running >= 2;
+}
+
 const hosts = new Set([`localhost:${port}`, `127.0.0.1:${port}`]);
 const server = Bun.serve({
-  hostname: "127.0.0.1",
+  hostname: site ? "0.0.0.0" : "127.0.0.1",
   port,
   maxRequestBodySize: 16384,
   idleTimeout: 60,
-  development: true,
+  development: !site,
   routes: { "/": index },
   async fetch(req) {
     const url = new URL(req.url);
-    if (!hosts.has(url.host))
+    if (!site && !hosts.has(url.host))
       return new Response("Invalid host", { status: 403 });
     if (
       req.method !== "POST" ||
       url.pathname !== "/run" ||
-      req.headers.get("origin") !== url.origin ||
+      req.headers.get("origin") !== (site ?? url.origin) ||
       req.headers.get("content-type") !== "application/json"
     )
       return new Response("Forbidden", { status: 403 });
+    if (site && busy(req))
+      return new Response("Too many requests. Try again in a minute.", {
+        status: 429,
+      });
+    running++;
     try {
       const { line, stdin, voice } = await req.json();
       if (
         typeof line !== "string" ||
         typeof stdin !== "string" ||
-        line.length > 2048 ||
-        stdin.length > 4096 ||
+        line.length > (site ? 500 : 2048) ||
+        stdin.length > (site ? 500 : 4096) ||
         /[\x00-\x1f]/.test(line)
       )
         throw Error("Invalid command or input too long.");
       const { args, format, download } = command(line);
       if (format === "stream" && !stdin)
         return new Response(null, { status: 204 });
-      if (typeof voice === "string" && Object.hasOwn(packs, voice)) {
+      if (!site && typeof voice === "string" && Object.hasOwn(packs, voice)) {
         server.timeout(req, 0);
         await install(voice);
         server.timeout(req, 60);
@@ -75,6 +93,10 @@ const server = Bun.serve({
       ]);
       const missing = error.match(/just voice\s+([a-z-]+)/)?.[1];
       if (code !== 0 && !voice && missing && Object.hasOwn(packs, missing)) {
+        if (site)
+          return new Response("This demo does not include that voice.", {
+            status: 400,
+          });
         void install(missing).catch(() => {});
         return new Response(missing, { status: 202 });
       }
@@ -96,6 +118,8 @@ const server = Bun.serve({
       return new Response(e instanceof Error ? e.message : "Invalid request.", {
         status: 400,
       });
+    } finally {
+      running--;
     }
   },
 });

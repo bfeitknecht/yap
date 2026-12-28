@@ -22,8 +22,10 @@
 - [x] Use Whisper for `air`. Support original MacinTalk data on Linux through outSPOKEN.
 - [ ] Verify the exact Air voice and test with an original MacinTalk 3 disk image.
 - [x] Fit the terminal to the phone keyboard. Allow Tab navigation and a blank line to exit stream mode.
-- [x] Rename the classic presets to `chess` and `influencer`. Add both to the desktop terminal preview.
+- [x] Rename the classic presets to `chess` and `influencer`. Add both to the desktop terminal preview. `chess` was removed later.
 - [x] Document Hex transcript pipes. Keep recording in the external tool.
 - [x] Add browser playback, waveform preview and sample downloads.
 - [x] Process live transcripts one line at a time. On Linux, send `roger roger\n` and close stdin after 200 ms. First text output: `bin/yap --dry-run` 201 ms, `bin/yap --dry-run --lines` 3 ms.
+- [x] Build a container image with Nix. Add a public mode with request limits.
+- [ ] Deploy to `https://yap.0xbf.ch`.
 - [ ] Measure time to first audio with the same input on a playback device.
