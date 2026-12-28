@@ -81,7 +81,7 @@ Pitch-shifted playback uses ALSA on Linux and `afplay` on macOS.
 
 ```nu
 ./bin/yap -v brian "He just gave away his queen."
-./bin/yap -v chesspage1 "Look at the knight."
+./bin/yap -v chess "Look at the knight."
 ./bin/yap -v google "Your destination is on the left."
 ./bin/yap -v tiktok "I tried this three times."
 ./bin/yap -v fred --pack cues -o cues.zip "start" "again" "stop"
@@ -93,8 +93,8 @@ Fred, Victoria, Daniel, Samantha and Siri voices.
 
 | Reference                       | Presets                                                         |
 | ------------------------------- | --------------------------------------------------------------- |
-| Chess Simp and ChessPage1       | `brian` (also `chesssimp`), `chesspage1`                        |
-| Google Translate and TikTok     | `google`, `jessie` (also `tiktok`), `tiktok-male`               |
+| Chess Simp and ChessPage1       | `brian` (also `chesssimp`), `chess`                             |
+| Google Translate and TikTok     | `google`, `jessie` (also `tiktok`), `influencer`                |
 | MacinTalk and Nuance            | `fred`, `victoria`, `air`, `daniel`, `samantha`, `siri`         |
 | DECtalk, CallText and Microsoft | `paul` (also `moonbase`), `hawking`, `sam`, `anna`              |
 | Microsoft Agent and AT&T        | `bonzi`, `peedy`, `merlin`, `mike`, `crystal`                   |

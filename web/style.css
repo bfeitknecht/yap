@@ -1,21 +1,29 @@
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("./node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2")
+    format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+}
 :root {
   color-scheme: dark;
   background: #101010;
   color: #ededed;
   font:
-    14px/1.5 ui-monospace,
+    14px/1.5 "JetBrains Mono",
+    ui-monospace,
     "SFMono-Regular",
     Consolas,
     monospace;
 }
 body {
   margin: auto;
-  width: min(91%, 90rem);
+  width: 91%;
   height: 100dvh;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
-  gap: clamp(1rem, 4vh, 3rem);
+  gap: clamp(1rem, 3vh, 2rem);
 }
 header,
 footer,
@@ -28,7 +36,7 @@ nav,
 header,
 footer {
   justify-content: space-between;
-  padding: clamp(1rem, 3vh, 2rem) 0;
+  padding: clamp(1rem, 2.5vh, 2rem) 0;
 }
 header {
   border-bottom: 1px solid #303030;
@@ -37,7 +45,11 @@ footer {
   border-top: 1px solid #303030;
 }
 strong {
-  font-size: 1.15rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 1.3rem;
+  letter-spacing: -0.04em;
 }
 a,
 button,
@@ -55,10 +67,15 @@ button {
   touch-action: manipulation;
 }
 a:hover,
-button:enabled:hover {
+button:enabled:hover,
+button[aria-current] {
   color: white;
   text-decoration: underline;
   text-underline-offset: 0.4em;
+}
+:focus-visible {
+  outline: 1px solid #ddd;
+  outline-offset: 3px;
 }
 button:disabled {
   color: #686868;
@@ -84,26 +101,58 @@ main {
 }
 #monitor {
   font-size: 0.93rem;
+  font-variant-numeric: tabular-nums;
+}
+#play {
+  min-width: 8ch;
+  text-align: left;
+}
+#play::before {
+  content: "▶ ";
+}
+#play.playing::before {
+  content: "Ⅱ ";
 }
 #wave {
   min-width: 0;
   flex: 1;
-  height: clamp(30px, 7vh, 80px);
+  height: clamp(30px, 6vh, 68px);
 }
 #run {
-  color: #eee;
-  flex: 0 0 9ch;
+  color: #101010;
+  background: #ededed;
+  border-radius: 5px;
+  font-weight: 600;
+  flex: 0 0 11ch;
   min-height: 44px;
   white-space: nowrap;
 }
-#run::before {
-  content: "[ ";
+#run:hover {
+  color: #101010;
+  background: white;
+  text-decoration: none;
 }
-#run::after {
-  content: " ]";
+footer nav {
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #444 transparent;
+  gap: clamp(1rem, 2vw, 2rem);
 }
-nav {
-  flex-wrap: wrap;
+footer nav button {
+  line-height: 44px;
+  outline-offset: -1px;
+}
+@media (min-width: 1150px) {
+  footer nav::before {
+    content: "# examples";
+    color: #888;
+    white-space: nowrap;
+  }
+  footer nav button:nth-last-child(2) {
+    border-left: 1px solid #383838;
+    padding-left: 2vw;
+  }
 }
 @media (max-width: 600px) {
   :root {
@@ -115,6 +164,9 @@ nav {
     overflow-x: auto;
     scrollbar-width: none;
     min-width: 0;
+  }
+  strong svg {
+    width: 20px;
   }
   nav a,
   nav button {

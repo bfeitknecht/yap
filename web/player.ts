@@ -31,9 +31,11 @@ function draw() {
 new ResizeObserver(draw).observe(canvas);
 audio.ontimeupdate = draw;
 audio.onplay = () => {
+  play.classList.add("playing");
   play.textContent = "pause";
 };
 audio.onpause = () => {
+  play.classList.remove("playing");
   play.textContent = "play";
 };
 play.onclick = () => (audio.paused ? void audio.play() : audio.pause());

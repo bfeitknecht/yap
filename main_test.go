@@ -94,7 +94,7 @@ func TestClassics(t *testing.T) {
 	if os.Getenv("YAP_KOKORO") == "" {
 		t.Skip("enter the Nix shell")
 	}
-	for _, name := range []string{"chesssimp", "chesspage1", "google", "tiktok", "tiktok-male", "air", "satisfaction", "victoria", "sam", "paul"} {
+	for _, name := range []string{"chesssimp", "chess", "google", "tiktok", "influencer", "air", "satisfaction", "victoria", "sam", "paul"} {
 		out, err := run(t, "The next move is yours.", "-v", name, "-o", "-")
 		if err != nil || !strings.HasPrefix(out, "RIFF") || len(out) < 1000 {
 			t.Fatalf("%s: %d bytes, %v", name, len(out), err)

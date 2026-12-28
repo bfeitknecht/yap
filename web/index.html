@@ -9,7 +9,20 @@
   </head>
   <body>
     <header>
-      <strong>~/yap</strong>
+      <strong>
+        <svg
+          aria-hidden="true"
+          width="30"
+          height="28"
+          viewBox="0 0 30 28"
+          stroke="currentColor"
+          stroke-width="2.5"
+          stroke-linecap="round"
+        >
+          <path d="M3 12v4 M9 7v14 M15 3v22 M21 9v10 M27 12v4" />
+        </svg>
+        ~/yap
+      </strong>
       <nav>
         <button data-command="yap --help">--help</button
         ><button data-command="yap -v '?'">voices</button
@@ -32,15 +45,27 @@
     </main>
     <footer>
       <nav aria-label="Examples">
-        <button data-line='yap -v narrator "Checkmate."'>narrator</button>
-        <button data-line='yap -v story "It was a dark and stormy night."'>
-          story
+        <button data-line='yap -v chess "Checkmate."'>chess</button>
+        <button data-line='yap -v brian "And there goes the queen."'>
+          brian
         </button>
-        <button data-line='yap -v news "The queen is under attack."'>
-          news
+        <button data-line='yap -v tiktok "I tried this opening for a week."'>
+          tiktok
         </button>
-        <button data-line='yap -v guide "Move the knight to F three."'>
-          guide
+        <button
+          data-line='yap -v influencer "Here is the move nobody saw coming."'
+        >
+          influencer
+        </button>
+        <button data-line='yap -v google "Your destination is on the left."'>
+          google
+        </button>
+        <button data-line='yap -v air "There is a radio on the moon."'>
+          air
+        </button>
+        <button data-line='yap -v fred "Begin transmission."'>fred</button>
+        <button data-line='yap -v victoria "End transmission."'>
+          victoria
         </button>
         <button data-line='yap -l de "good morning"'>translate</button>
         <button data-line='yap --pack calls -v probe -o calls.zip "ready" "go"'>

@@ -12,16 +12,18 @@ let stdin = "";
 let stream = "";
 let suggest = true;
 let active: AbortController | undefined;
-const sample =
-  document.querySelector<HTMLButtonElement>("button[data-line]")!.dataset.line!;
+const examples =
+  document.querySelectorAll<HTMLButtonElement>("button[data-line]");
+const sample = examples[0].dataset.line!;
 const term = await open();
 
 async function open() {
-  await init();
+  await Promise.all([init(), document.fonts.ready]);
   const terminal = new Terminal({
     fontFamily: getComputedStyle(document.body).fontFamily,
-    fontSize: window.innerWidth < 600 ? 14 : 17,
+    fontSize: window.innerWidth < 600 ? 14 : window.innerWidth < 1000 ? 17 : 20,
     cursorBlink: !matchMedia("(prefers-reduced-motion: reduce)").matches,
+    cursorStyle: "bar",
     theme: {
       background: "#101010",
       foreground: "#ededed",
@@ -65,12 +67,16 @@ function print(text: string) {
 }
 
 function draw() {
+  for (const button of examples) {
+    button.ariaCurrent =
+      button.dataset.line === (suggest ? sample : line) ? "true" : null;
+  }
   const chars = Array.from(line);
   cursor = Math.max(0, Math.min(cursor, chars.length));
   const width = Math.max(4, term.cols - 4);
   const start = Math.max(0, cursor - width + 1);
   const value = suggest
-    ? `\x1b[90m${sample.slice(0, width)}\x1b[0m`
+    ? `\x1b[37m${sample.slice(0, width)}\x1b[0m`
     : chars.slice(start, start + width).join("");
   term.write(
     `\r\x1b[2K\x1b[90m${start ? "…" : stream ? ">" : "$"}\x1b[0m ${value}\r\x1b[${cursor - start + 2}C`,
@@ -290,6 +296,6 @@ host.ondrop = async (e) => {
 };
 
 term.writeln(
-  "\x1b[90m# Type a command or try an example.\n# Press Enter or tap run.\x1b[0m",
+  "\x1b[90m# Type or pick an example.\n# Press Enter or tap run.\x1b[0m\n",
 );
 draw();

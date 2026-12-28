@@ -12,6 +12,7 @@
     "typescript": "7.0.2"
   },
   "dependencies": {
+    "@fontsource-variable/jetbrains-mono": "6.0.1",
     "ghostty-web": "0.4.0"
   }
 }

@@ -33,10 +33,10 @@ var classics = []struct {
 	pitch, rate         int
 }{
 	{"brian", "", "bm_george bm_daniel", 0, 177},
-	{"chesspage1", "", "bm_lewis bm_george", 0, 190},
+	{"chess", "", "bm_lewis bm_george", 0, 190},
 	{"google", "", "af_sarah af_kore", 0, 151},
 	{"jessie", "", "af_bella af_jessica", 0, 192},
-	{"tiktok-male", "", "am_puck am_liam", 0, 184},
+	{"influencer", "", "am_puck am_liam", 0, 184},
 	{"trickster", "", "+Tweaky", 78, 198},
 	{"serious", "", "am_fenrir am_onyx", 0, 148},
 	{"daniel", "Daniel", "bm_daniel", 0, 185},

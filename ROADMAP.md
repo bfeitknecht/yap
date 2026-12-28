@@ -18,6 +18,7 @@
 - [x] Embed Ghostty Web directly in the page. Run the CLI through a local Bun server.
 - [x] Keep focus stable when tapping Run. Show instructions as shell comments.
 - [x] Fit the terminal to the phone keyboard. Allow Tab navigation and a blank line to exit stream mode.
+- [x] Rename the classic presets to `chess` and `influencer`. Add both to the desktop terminal preview.
 - [x] Document Hex transcript pipes. Keep recording in the external tool.
 - [x] Add browser playback, waveform preview and sample downloads.
 - [x] Process live transcripts one line at a time. On Linux, send `roger roger\n` and close stdin after 200 ms. First text output: `bin/yap --dry-run` 201 ms, `bin/yap --dry-run --lines` 3 ms.
