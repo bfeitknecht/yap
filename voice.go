@@ -35,7 +35,6 @@ var classics = []struct {
 	pitch, rate         int
 }{
 	{"brian", "", "bm_george bm_daniel", 0, 177},
-	{"chess", "", "bm_lewis bm_george", 0, 190},
 	{"google", "", "af_sarah af_kore", 0, 151},
 	{"jessie", "", "af_bella af_jessica", 0, 192},
 	{"influencer", "", "am_puck am_liam", 0, 184},

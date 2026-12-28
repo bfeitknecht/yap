@@ -149,9 +149,6 @@ footer nav button {
   footer nav {
     gap: 0.5rem 1.2rem;
   }
-  strong svg {
-    width: 20px;
-  }
   nav a,
   nav button {
     line-height: 44px;

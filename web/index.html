@@ -4,25 +4,16 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>yap — speech terminal</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23101010'/><g fill='%23ededed'><circle cx='8' cy='12' r='2.5'/><circle cx='8' cy='21' r='2.5'/></g><circle cx='20' cy='16.5' r='7' fill='none' stroke='%23ededed' stroke-width='3'/></svg>"
+    />
     <link rel="stylesheet" href="./style.css" />
     <script type="module" src="./main.ts"></script>
   </head>
   <body>
     <header>
-      <strong>
-        <svg
-          aria-hidden="true"
-          width="30"
-          height="28"
-          viewBox="0 0 30 28"
-          stroke="currentColor"
-          stroke-width="2.5"
-          stroke-linecap="round"
-        >
-          <path d="M3 12v4 M9 7v14 M15 3v22 M21 9v10 M27 12v4" />
-        </svg>
-        ~/yap
-      </strong>
+      <strong><span aria-hidden="true">:O</span> ~/yap</strong>
       <nav>
         <button data-command="yap --help">--help</button
         ><button data-command="yap -v '?'">voices</button
@@ -45,7 +36,6 @@
     </main>
     <footer>
       <nav aria-label="Examples">
-        <button data-line='yap -v chess "Checkmate."'>chess</button>
         <button data-line='yap -v brian "And there goes the queen."'>
           brian
         </button>
