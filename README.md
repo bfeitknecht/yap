@@ -167,7 +167,7 @@ Load the URL of `strudel.json` with `samples()` in Strudel.
 ## Development
 
 The [Bun demo](web/) embeds Ghostty Web. `just serve` builds the CLI and
-opens a loopback server at `http://127.0.0.1:3000`. Open this address in a browser.
+opens a loopback server at `http://127.0.0.1:8080`. Open this address in a browser.
 Press Enter to try the example. Select a footer example to run it immediately.
 Use the arrow keys for history. Press Ctrl+C to cancel.
 

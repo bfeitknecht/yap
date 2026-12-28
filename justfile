@@ -39,6 +39,6 @@ run *args:
 voice code:
     @"$YAP_PYTHON" -I install_voice.py "$1"
 
-# Run Ghostty Web with the local CLI on port 3000.
+# Run Ghostty Web with the local CLI on http://127.0.0.1:8080.
 serve: build
     cd web && bun run serve
