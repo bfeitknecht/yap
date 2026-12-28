@@ -1,4 +1,25 @@
+import packs from "../voice-packs.json";
 import { command } from "./command";
+
+const installs = new Map<string, Promise<void>>();
+
+function install(code: string) {
+  let job = installs.get(code);
+  if (!job) {
+    job = (async () => {
+      const child = Bun.spawn(
+        [process.env.YAP_PYTHON!, "-I", "install_voice.py", code],
+        { cwd: "..", stdout: "ignore", stderr: "inherit" },
+      );
+      if ((await child.exited) !== 0)
+        throw Error(`Could not download the ${code} voice. Try again.`);
+    })().finally(() => installs.delete(code));
+    // A canceled browser request leaves no one waiting for the error.
+    job.catch(() => {});
+    installs.set(code, job);
+  }
+  return job;
+}
 
 const port = 8080;
 const hosts = new Set([`localhost:${port}`, `127.0.0.1:${port}`]);
@@ -30,7 +51,7 @@ const server = Bun.serve({
     )
       return new Response("Forbidden", { status: 403 });
     try {
-      const { line, stdin } = await req.json();
+      const { line, stdin, voice } = await req.json();
       if (
         typeof line !== "string" ||
         typeof stdin !== "string" ||
@@ -42,6 +63,11 @@ const server = Bun.serve({
       const { args, format, download } = command(line);
       if (format === "stream" && !stdin)
         return new Response(null, { status: 204 });
+      if (typeof voice === "string" && Object.hasOwn(packs, voice)) {
+        server.timeout(req, 0);
+        await install(voice);
+        server.timeout(req, 60);
+      }
       const child = Bun.spawn(["../bin/yap", ...args], {
         stdin: new Blob([stdin]),
         stdout: "pipe",
@@ -55,6 +81,11 @@ const server = Bun.serve({
         new Response(child.stderr).text(),
         child.exited,
       ]);
+      const missing = error.match(/just voice\s+([a-z-]+)/)?.[1];
+      if (code !== 0 && !voice && missing && Object.hasOwn(packs, missing)) {
+        void install(missing).catch(() => {});
+        return new Response(missing, { status: 202 });
+      }
       if (code !== 0)
         return new Response(error || "yap stopped.", { status: 400 });
       return new Response(data, {

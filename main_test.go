@@ -159,6 +159,15 @@ func TestNeuralVoices(t *testing.T) {
 			t.Fatal(code, e, err)
 		}
 	}
+	for _, name := range []string{"piper:ch", "piper:ch-be"} {
+		e, _, err := resolve(t.Context(), name, "", 0)
+		if err != nil || "piper:"+e.pack != name {
+			t.Fatal(name, e, err)
+		}
+	}
+	if _, _, err := resolve(t.Context(), "default", "ch", 0); err == nil || !strings.Contains(err.Error(), "piper:ch") {
+		t.Fatal("expected the Swiss German voice hint", err)
+	}
 	for _, name := range []string{"piper:p999", "scot"} {
 		if _, _, err := resolve(t.Context(), name, "", 0); err == nil {
 			t.Fatalf("unexpected voice %s", name)

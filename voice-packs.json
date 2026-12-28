@@ -298,5 +298,45 @@
     "path": "es/es_MX/claude/high/es_MX-claude-high.onnx",
     "model": "3ef40a71ea63852cd8ab7e6fa7d2ecdcfa67a0b47c9c48e3f10e02ee02083ea0",
     "config": "1afc81f703c0e4cb3b4d7c0dca096b8b54a98806807f0170cf5eb5557723c12d"
+  },
+  "ch": {
+    "path": "https://huggingface.co/d41k4n/piper-swissdial/resolve/f0a391ebd951ec1b9dae73d1c04c7f0441e08a33/de/de_CH/swissdial_zh/medium/de_CH-swissdial_zh-medium.onnx",
+    "model": "10cd240cbf04f2907859096b5ad7fd8d0126846351fc211c48258358beaaf418",
+    "config": "4146de13fb0afacc70a193d6b19ff39ac388d6dcacd118b64e5e93d8bedaf4cf"
+  },
+  "ch-ag": {
+    "path": "https://huggingface.co/d41k4n/piper-swissdial/resolve/f0a391ebd951ec1b9dae73d1c04c7f0441e08a33/de/de_CH/swissdial_ag/medium/de_CH-swissdial_ag-medium.onnx",
+    "model": "dea35356c42215e61b89ec5866b8fa9d2411ff2e94c26f3333ab98d76e45d49f",
+    "config": "56db68f11273548371e7c797bb80d9f8d55891e62fd16bf87780b5afe09b1912"
+  },
+  "ch-be": {
+    "path": "https://huggingface.co/d41k4n/piper-swissdial/resolve/f0a391ebd951ec1b9dae73d1c04c7f0441e08a33/de/de_CH/swissdial_be/medium/de_CH-swissdial_be-medium.onnx",
+    "model": "c3d6abd22a98830ee41a34d1fab60f629c59beaea3124a18281df8eb2f63b9f9",
+    "config": "0362cbd2df6fadbb9cb0a30601f037b9fff838c5f690800615ac626f10c4fb8c"
+  },
+  "ch-bs": {
+    "path": "https://huggingface.co/d41k4n/piper-swissdial/resolve/f0a391ebd951ec1b9dae73d1c04c7f0441e08a33/de/de_CH/swissdial_bs/medium/de_CH-swissdial_bs-medium.onnx",
+    "model": "d4318b23a8c6800fef13c419d678b5169d33fac95cbfdf95e416c52972d5d9ff",
+    "config": "b12589aaee0e8746025152c2e4da6e21a02bd7d3133b2131c8e68223e7597216"
+  },
+  "ch-gr": {
+    "path": "https://huggingface.co/d41k4n/piper-swissdial/resolve/f0a391ebd951ec1b9dae73d1c04c7f0441e08a33/de/de_CH/swissdial_gr/medium/de_CH-swissdial_gr-medium.onnx",
+    "model": "0f0cbdf7a067ed04f79a73a67f527e0fdcdbc994b8f3d58e403a8f18920e4a3a",
+    "config": "68de31e71509fecdfaa2ba595acb07226ecf0a8d8c64dfb3066c010359e3fddf"
+  },
+  "ch-lu": {
+    "path": "https://huggingface.co/d41k4n/piper-swissdial/resolve/f0a391ebd951ec1b9dae73d1c04c7f0441e08a33/de/de_CH/swissdial_lu/medium/de_CH-swissdial_lu-medium.onnx",
+    "model": "b5b16bc0e633f1990c42182eb896273b914c78a9ec2e5831ab75b1e090ebeaf9",
+    "config": "405276600a883939bb4f9d911f03a94d618ecac8d30cc9f262434ccc3af3516c"
+  },
+  "ch-sg": {
+    "path": "https://huggingface.co/d41k4n/piper-swissdial/resolve/f0a391ebd951ec1b9dae73d1c04c7f0441e08a33/de/de_CH/swissdial_sg/medium/de_CH-swissdial_sg-medium.onnx",
+    "model": "3c9ebdc3990975f2a9a532faabb32a19eb9257add2331a954865435d30ba6666",
+    "config": "01fa243f6a9db286fd5b41914de879ea60323d1bb46d37ba6a97595d2c50ea7e"
+  },
+  "ch-vs": {
+    "path": "https://huggingface.co/d41k4n/piper-swissdial/resolve/f0a391ebd951ec1b9dae73d1c04c7f0441e08a33/de/de_CH/swissdial_vs/medium/de_CH-swissdial_vs-medium.onnx",
+    "model": "b967eb916ee2d20e467d937277542f0049f3f6fac31a892244ee26a84c63927d",
+    "config": "07d113a9d4ee861e23161bc70087cb1d97c87444ca19a66ae48bc5e234e2370d"
   }
 }

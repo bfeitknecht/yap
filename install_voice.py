@@ -7,6 +7,7 @@ from tempfile import NamedTemporaryFile
 
 
 def download(pack):
+    from urllib.parse import urljoin
     from urllib.request import urlopen
 
     model = cache / (pack["model"] + pack["config"]) / Path(pack["path"]).name
@@ -15,7 +16,7 @@ def download(pack):
         dest = Path(str(model) + suffix)
         if dest.exists():
             continue
-        url = os.environ["YAP_VOICE_URL"] + pack["path"] + suffix
+        url = urljoin(os.environ["YAP_VOICE_URL"], pack["path"]) + suffix
         digest = hashlib.sha256()
         with (
             urlopen(url, timeout=30) as response,

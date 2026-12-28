@@ -42,6 +42,19 @@ Only the setup command downloads the extra model and configuration from
 [Piper](https://huggingface.co/rhasspy/piper-voices/tree/6f75de497640247e030d7607ac2a5fe335b6f8e9).
 The installer checks both SHA-256 hashes and saves the files in the user cache under `yap`.
 Check the model card beside each voice for its terms.
+The demo downloads a missing voice on first use and then runs the command.
+
+For Swiss German, write dialect text. `-l ch` has no usable translator yet.
+
+```nu
+just voice ch
+./bin/yap -v piper:ch "Grüezi mitenand, wie gaats?"
+```
+
+`ch` is Zürich. Other dialects are `ch-ag`, `ch-be`, `ch-bs`, `ch-gr`, `ch-lu`, `ch-sg` and `ch-vs`.
+These [SwissDial voices](https://huggingface.co/d41k4n/piper-swissdial) use the ETH Zürich
+[SwissDial](https://mtc.ethz.ch/research/natural-language-processing/swiss-voice.html) corpus.
+The license is [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/): no commercial use.
 
 The CLI and demo share a local worker over a private Unix socket.
 It keeps the translator, Kokoro and the last two Piper models in memory after use.

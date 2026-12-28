@@ -119,19 +119,29 @@ async function execute() {
   stop();
   try {
     unlock();
-    const res = await fetch("/run", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        line: stream || request,
-        stdin: stream
-          ? request
-          : request.includes("-f") || request.includes("--file")
-            ? stdin
-            : "",
-      }),
-      signal: active.signal,
-    });
+    const { signal } = active;
+    const post = (voice?: string) =>
+      fetch("/run", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          line: stream || request,
+          stdin: stream
+            ? request
+            : request.includes("-f") || request.includes("--file")
+              ? stdin
+              : "",
+          voice,
+        }),
+        signal,
+      });
+    let res = await post();
+    if (res.status === 202) {
+      const voice = await res.text();
+      print(`# Loading the ${voice} voice once (about 60 MB).`);
+      status.value = "loading";
+      res = await post(voice);
+    }
     if (res.status === 204) {
       stream = request;
       print("# Enter text to speak. Send a blank line to exit.");
@@ -154,7 +164,7 @@ async function execute() {
     );
   } finally {
     active = undefined;
-    if (status.value === "running") status.value = "ready";
+    if (["running", "loading"].includes(status.value)) status.value = "ready";
     draw();
   }
 }
@@ -258,6 +268,15 @@ host.addEventListener(
     e.preventDefault();
     e.stopImmediatePropagation();
     handle(keys[e.key]);
+  },
+  true,
+);
+// Ghostty drops text without a key event, such as umlauts from phone keyboards.
+host.addEventListener(
+  "beforeinput",
+  (e) => {
+    if (e.inputType === "insertText" && !e.isComposing && e.data)
+      handle(e.data);
   },
   true,
 );

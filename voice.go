@@ -4,6 +4,7 @@ import (
 	"context"
 	_ "embed"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"math"
@@ -260,6 +261,9 @@ func listVoices(cmd *cobra.Command, _ []string) error {
 func resolve(ctx context.Context, voice, code string, rate int) (engine, string, error) {
 	var target string
 	lang := "en-us"
+	if lower := strings.ToLower(code); lower == "ch" || strings.HasPrefix(lower, "ch-") {
+		return engine{}, "", errors.New("no Swiss German translator yet; write dialect text and use -v piper:ch")
+	}
 	if code != "" {
 		tag, err := language.Parse(code)
 		base, _ := tag.Base()
