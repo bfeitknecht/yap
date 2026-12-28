@@ -1,4 +1,5 @@
 import packs from "../voice-packs.json";
+import index from "./index.html";
 import { command } from "./command";
 
 const installs = new Map<string, Promise<void>>();
@@ -21,28 +22,19 @@ function install(code: string) {
   return job;
 }
 
-const port = 8080;
+const port = Number(process.argv[2] ?? 8080);
 const hosts = new Set([`localhost:${port}`, `127.0.0.1:${port}`]);
 const server = Bun.serve({
   hostname: "127.0.0.1",
   port,
   maxRequestBodySize: 16384,
   idleTimeout: 60,
+  development: true,
+  routes: { "/": index },
   async fetch(req) {
     const url = new URL(req.url);
     if (!hosts.has(url.host))
       return new Response("Invalid host", { status: 403 });
-    if (req.method === "GET") {
-      const path = url.pathname === "/" ? "/index.html" : url.pathname;
-      if (!/^\/index(?:-[\w-]+)?\.(html|js|css)$/.test(path))
-        return new Response(null, { status: 404 });
-      return new Response(Bun.file(`dist${path}`), {
-        headers: {
-          "X-Frame-Options": "SAMEORIGIN",
-          "Cache-Control": "no-store",
-        },
-      });
-    }
     if (
       req.method !== "POST" ||
       url.pathname !== "/run" ||

@@ -39,6 +39,7 @@ run *args:
 voice code:
     @"$YAP_PYTHON" -I install_voice.py "$1"
 
-# Run Ghostty Web with the local CLI on http://127.0.0.1:8080.
-serve: build
-    cd web && bun run serve
+# Run Ghostty Web with the local CLI and live reload on http://127.0.0.1:8080.
+serve port="8080": _deps
+    go build -o bin/yap .
+    cd web && bun run serve {{ quote(port) }}
