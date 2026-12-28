@@ -22,6 +22,20 @@
         system:
         let
           pkgs = nixpkgs.legacyPackages.${system};
+          outspoken = pkgs.stdenv.mkDerivation {
+            name = "outspoken-speech-43e0d23";
+            src = pkgs.fetchzip {
+              url = "https://codeload.github.com/tgeczy/outspoken-speech/tar.gz/43e0d236a28df0cc8c5d097d4c9740b078177858";
+              extension = "tar.gz";
+              hash = "sha256-s8Peq+OcnuIaWhdE/aeZ52Cc8KhkIcVKx6uxKgURBkM=";
+            };
+            buildPhase = "sh build_linux.sh";
+            doCheck = true;
+            checkPhase = "build/linux/osp_selftest";
+            installPhase = ''
+              install -Dm755 build/linux/osp_host "$out/bin/osp_host"
+            '';
+          };
           piper = pkgs.piper-tts.override {
             withTrain = false;
             withHTTP = false;
@@ -87,12 +101,20 @@
             YAP_PYTHON = "${python}/bin/python3";
             YAP_TRANSLATION = "${translation}";
             YAP_VOICE_URL = "https://huggingface.co/${source}/";
-            packages = tools pkgs ++ [
-              pkgs.treefmt
-              pkgs.bun
-              pkgs.espeak-ng
-              pkgs.ffmpeg-headless
-            ];
+            packages =
+              tools pkgs
+              ++ [
+                pkgs.treefmt
+                pkgs.bun
+                pkgs.espeak-ng
+                pkgs.ffmpeg-headless
+              ]
+              ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [
+                outspoken
+                (pkgs.writeShellScriptBin "osp_extract" ''
+                  exec ${pkgs.python3}/bin/python3 -I ${outspoken.src}/tools/extract_rom.py "$@"
+                '')
+              ];
           };
         }
       );

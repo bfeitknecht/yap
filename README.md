@@ -89,7 +89,7 @@ Pitch-shifted playback uses ALSA on Linux and `afplay` on macOS.
 
 These English presets approximate the named voices with local models.
 `yap -v '?'` shows the actual engine. On macOS, `yap` prefers installed
-Fred, Victoria, Daniel, Samantha and Siri voices.
+Whisper, Fred, Victoria, Daniel, Samantha and Siri voices.
 
 | Reference                       | Presets                                                         |
 | ------------------------------- | --------------------------------------------------------------- |
@@ -103,7 +103,21 @@ Fred, Victoria, Daniel, Samantha and Siri voices.
 | Other speech services           | `jenny`, `aria`, `wavenet`, `gemini`, `cartesia`, `deepgram`    |
 
 For the MacinTalk voices associated with “Satisfaction”, use `fred` and `victoria`.
-`air` uses a slower delivery. The exact Air and ChessPage1 voices are unconfirmed.
+`air` selects Apple Whisper at 118 wpm. [Pitchfork](https://pitchfork.com/reviews/albums/80-10000-hz-legend/)
+describes a whispery MacinTalk voice. The exact Air and ChessPage1 voices are unconfirmed.
+Without Apple voice data, `air` uses an eSpeak whisper. Check `yap -v '?'` for the active engine.
+
+On Linux, the Nix shell includes [outSPOKEN](https://github.com/tgeczy/outspoken-speech).
+Use your own Mac disk image with MacinTalk 3 for Whisper and Fred, or MacinTalk Pro for Victoria.
+Set the data path before starting `just serve`.
+
+```nu
+$env.YAP_MACINTALK = (pwd | path join ".cache" "mac")
+osp_extract system.img --out ($env.YAP_MACINTALK | path join macintalk outspoken)
+osp_host --list $env.YAP_MACINTALK
+./bin/yap -v air "There is a radio on the moon."
+```
+
 `hawking` uses eSpeak NG. Hawking used [CallText 5010](https://hawkingsvoice.com/).
 
 Nix includes [Kokoro 82M v1.0](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX)

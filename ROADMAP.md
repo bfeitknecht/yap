@@ -17,6 +17,8 @@
 - [ ] Check live translation, playback and speech export on Linux and macOS. Load a sample in Strudel.
 - [x] Embed Ghostty Web directly in the page. Run the CLI through a local Bun server.
 - [x] Run examples directly. Hide both scrollbars and keep keyboard and touch scrolling.
+- [x] Use Whisper for `air`. Support original MacinTalk data on Linux through outSPOKEN.
+- [ ] Verify the exact Air voice and test with an original MacinTalk 3 disk image.
 - [x] Fit the terminal to the phone keyboard. Allow Tab navigation and a blank line to exit stream mode.
 - [x] Rename the classic presets to `chess` and `influencer`. Add both to the desktop terminal preview.
 - [x] Document Hex transcript pipes. Keep recording in the external tool.

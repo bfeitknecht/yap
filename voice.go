@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -44,7 +45,7 @@ var classics = []struct {
 	{"siri", "Siri", "af_heart af_river", 0, 162},
 	{"fred", "Fred", "+klatt3", 34, 143},
 	{"victoria", "Victoria", "+klatt4", 68, 151},
-	{"air", "Fred", "+klatt2", 27, 108},
+	{"air", "Whisper", "+whisper", 34, 118},
 	{"paul", "", "+paul", 48, 160},
 	{"hawking", "", "+klatt", 39, 119},
 	{"sam", "", "+robosoft", 42, 157},
@@ -159,12 +160,35 @@ func variants(ctx context.Context) ([]string, error) {
 	return names, nil
 }
 
+func macinTalk(ctx context.Context) (map[string]string, error) {
+	root := os.Getenv("YAP_MACINTALK")
+	if root == "" || runtime.GOOS != "linux" {
+		return nil, nil
+	}
+	out, err := exec.CommandContext(ctx, "osp_host", "--list", root).Output()
+	if err != nil {
+		return nil, fmt.Errorf("list MacinTalk voices: %w", err)
+	}
+	voices := make(map[string]string)
+	for line := range strings.SplitSeq(string(out), "\n") {
+		id, _, _ := strings.Cut(line, "\t")
+		if id == "mtk3:Whisper" || id == "mtk3:Fred" || id == "gala:Victoria" {
+			_, name, _ := strings.Cut(id, ":")
+			voices[name] = id
+		}
+	}
+	return voices, nil
+}
+
 func listVoices(cmd *cobra.Command, _ []string) error {
 	w := cmd.OutOrStdout()
 	var native []byte
 	var ids map[string]int
 	var names []string
-	var err error
+	mac, err := macinTalk(cmd.Context())
+	if err != nil {
+		return err
+	}
 	model := os.Getenv("YAP_VCTK_MODEL")
 	if runtime.GOOS == "darwin" {
 		native, err = appleVoices(cmd.Context())
@@ -199,19 +223,21 @@ func listVoices(cmd *cobra.Command, _ []string) error {
 		}
 	}
 	for _, p := range classics {
-		source := "Kokoro: " + p.style
+		source := "Kokoro: " + p.style + " (approx.)"
 		switch {
 		case p.native != "" && appleName(native, p.native) != "":
 			source = "say " + p.native
+		case mac[p.native] != "":
+			source = "MacinTalk " + p.native
 		case strings.HasPrefix(p.style, "+"):
 			if !slices.Contains(names, p.style[1:]) {
 				continue
 			}
-			source = "eSpeak " + p.style
+			source = "eSpeak " + p.style + " (approx.)"
 		case os.Getenv("YAP_KOKORO") == "":
 			continue
 		}
-		if !strings.HasPrefix(source, "say ") || p.name == "air" {
+		if p.name == "air" && !strings.HasSuffix(source, " (approx.)") {
 			source += " (approx.)"
 		}
 		fmt.Fprintf(w, "%-12s %s · %d wpm\n", p.name, source, p.rate)
@@ -268,6 +294,17 @@ func resolve(ctx context.Context, voice, code string, rate int) (engine, string,
 		}
 		if target != "" && target != "en" {
 			return engine{}, "", fmt.Errorf("%s only supports English", voice)
+		}
+		if p.native != "" {
+			mac, err := macinTalk(ctx)
+			if err != nil {
+				return engine{}, "", err
+			}
+			if id := mac[p.native]; id != "" {
+				// The host maps its 0–100 slider exponentially to 60–900 wpm.
+				slider := math.Round(100 * math.Log(float64(rate)/60) / math.Log(15))
+				return engine{name: "osp_host", args: []string{"--render", "--config", os.Getenv("YAP_MACINTALK"), "--voice", id, "--rate", strconv.Itoa(int(slider)), "--input", "-"}}, target, nil
+			}
 		}
 		if strings.HasPrefix(p.style, "+") {
 			return engine{name: "espeak-ng", args: []string{"-v", "en-us" + p.style, "-p", strconv.Itoa(p.pitch), "-s", strconv.Itoa(rate), "--stdin"}}, target, nil
@@ -411,6 +448,8 @@ func (e engine) speak(ctx context.Context, text, path string) error {
 		switch e.name {
 		case "say":
 			args = append(args, "-o", path)
+		case "osp_host":
+			args = append(args, "--output", path)
 		default:
 			args = append(args, "-w", path)
 		}
