@@ -2,7 +2,6 @@ import { FitAddon, init, Terminal } from "ghostty-web";
 import { receive, stop, unlock } from "./player";
 
 const host = document.querySelector<HTMLElement>("#terminal")!;
-const run = document.querySelector<HTMLButtonElement>("#run")!;
 const status = document.querySelector("output")!;
 const history: string[] = [];
 let index = 0;
@@ -21,7 +20,7 @@ async function open() {
   await Promise.all([init(), document.fonts.ready]);
   const terminal = new Terminal({
     fontFamily: getComputedStyle(document.body).fontFamily,
-    fontSize: window.innerWidth < 600 ? 14 : window.innerWidth < 1000 ? 17 : 20,
+    fontSize: window.innerWidth < 600 ? 13 : window.innerWidth < 1000 ? 15 : 17,
     cursorBlink: !matchMedia("(prefers-reduced-motion: reduce)").matches,
     cursorStyle: "bar",
     theme: {
@@ -38,6 +37,9 @@ async function open() {
   // Ghostty focuses the host twice on open. Keep the phone keyboard closed.
   host.inert = matchMedia("(pointer: coarse)").matches;
   terminal.open(host);
+  // Ghostty draws its scrollbar over the last cells on the canvas.
+  if (terminal.renderer)
+    Object.assign(terminal.renderer, { renderScrollbar() {} });
   if (host.inert) setTimeout(() => (host.inert = false), 0);
   host.autocapitalize = "off";
   host.setAttribute("autocorrect", "off");
@@ -63,7 +65,12 @@ async function open() {
 }
 
 function print(text: string) {
-  term.writeln(text.replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/g, "").trimEnd());
+  term.writeln(
+    text
+      .replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/g, "")
+      .replace(/[ \t]+$/gm, "")
+      .trimEnd(),
+  );
 }
 
 function draw() {
@@ -99,10 +106,7 @@ async function execute() {
   term.write(`\r\x1b[2K${stream ? ">" : "$"} ${request}\n`);
   line = "";
   cursor = 0;
-  if (!request && stream) {
-    stream = "";
-    run.textContent = "run ↵";
-  }
+  if (!request) stream = "";
   if (!request || (!stream && request === "clear")) {
     if (request) term.write("\x1b[2J\x1b[3J\x1b[H");
     draw();
@@ -111,7 +115,6 @@ async function execute() {
   if (history.at(-1) !== request) history.push(request);
   index = history.length;
   active = new AbortController();
-  run.textContent = "stop";
   status.value = "running";
   stop();
   try {
@@ -151,9 +154,7 @@ async function execute() {
     );
   } finally {
     active = undefined;
-    run.textContent = stream ? "send ↵" : "run ↵";
     if (status.value === "running") status.value = "ready";
-    term.writeln("");
     draw();
   }
 }
@@ -161,7 +162,6 @@ async function execute() {
 function cancel() {
   stop();
   stream = "";
-  run.textContent = "run ↵";
   if (active) {
     active.abort();
     return;
@@ -270,16 +270,10 @@ for (const button of document.querySelectorAll<HTMLButtonElement>(
   button.onclick = () => {
     if (active) return;
     stream = "";
-    run.textContent = "run ↵";
     edit(button.dataset.command ?? button.dataset.line!);
-    if (button.dataset.command) void execute();
+    void execute();
   };
 }
-run.onpointerdown = (event) => event.preventDefault();
-run.onclick = () => {
-  if (active) cancel();
-  else void execute();
-};
 host.ondragover = (e) => e.preventDefault();
 host.ondrop = async (e) => {
   e.preventDefault();
@@ -291,11 +285,10 @@ host.ondrop = async (e) => {
   }
   stdin = await file.text();
   stream = "";
-  run.textContent = "run ↵";
   edit("yap -f -");
 };
 
 term.writeln(
-  "\x1b[90m# Type or pick an example.\n# Press Enter or tap run.\x1b[0m\n",
+  "\x1b[90m# Type a command and press Enter.\n# Or choose an example below.\x1b[0m",
 );
 draw();

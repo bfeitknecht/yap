@@ -154,7 +154,8 @@ Load the URL of `strudel.json` with `samples()` in Strudel.
 
 The [Bun demo](web/) embeds Ghostty Web. `just serve` builds the CLI and
 opens a loopback server at `http://127.0.0.1:3000`. Open this address in a browser.
-Press Enter to try the example. Type to replace it. Use the arrow keys for history.
+Press Enter to try the example. Select a footer example to run it immediately.
+Use the arrow keys for history. Press Ctrl+C to cancel.
 
 The terminal runs `bin/yap` directly. It plays WAV audio in the browser.
 Use `-o` with a filename to download clips or ZIP packs. Drop a text file

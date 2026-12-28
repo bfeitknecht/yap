@@ -16,7 +16,7 @@
 - [ ] Add a Thai neural voice when a compatible Thai phonemizer is available in Nix.
 - [ ] Check live translation, playback and speech export on Linux and macOS. Load a sample in Strudel.
 - [x] Embed Ghostty Web directly in the page. Run the CLI through a local Bun server.
-- [x] Keep focus stable when tapping Run. Show instructions as shell comments.
+- [x] Run examples directly. Hide both scrollbars and keep keyboard and touch scrolling.
 - [x] Fit the terminal to the phone keyboard. Allow Tab navigation and a blank line to exit stream mode.
 - [x] Rename the classic presets to `chess` and `influencer`. Add both to the desktop terminal preview.
 - [x] Document Hex transcript pipes. Keep recording in the external tool.
