@@ -16,7 +16,7 @@ _deps:
 # Run Go vet and check TypeScript types.
 lint: _deps
     go vet ./...
-    ruff check --no-cache worker.py
+    ruff check --no-cache worker.py install_voice.py
     cd web && bun run typecheck
 
 # Test the CLI and demo.
@@ -33,6 +33,11 @@ build: _deps
 [positional-arguments]
 run *args:
     @go run . "$@"
+
+# Install one Piper language pack before going offline.
+[positional-arguments]
+voice code:
+    @"$YAP_PYTHON" -I install_voice.py "$1"
 
 # Run Ghostty Web with the local CLI on port 3000.
 serve: build

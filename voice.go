@@ -22,8 +22,61 @@ type engine struct {
 	name          string
 	args          []string
 	model         string
-	pack          packVoice
+	style         string
+	pack          string
 	speaker, rate int
+}
+
+// A plus sign selects an eSpeak variant. Other styles mix Kokoro voices.
+var classics = []struct {
+	name, native, style string
+	pitch, rate         int
+}{
+	{"brian", "", "bm_george bm_daniel", 0, 177},
+	{"chesspage1", "", "bm_lewis bm_george", 0, 190},
+	{"google", "", "af_sarah af_kore", 0, 151},
+	{"jessie", "", "af_bella af_jessica", 0, 192},
+	{"tiktok-male", "", "am_puck am_liam", 0, 184},
+	{"trickster", "", "+Tweaky", 78, 198},
+	{"serious", "", "am_fenrir am_onyx", 0, 148},
+	{"daniel", "Daniel", "bm_daniel", 0, 185},
+	{"samantha", "Samantha", "af_sarah", 0, 165},
+	{"siri", "Siri", "af_heart af_river", 0, 162},
+	{"fred", "Fred", "+klatt3", 34, 143},
+	{"victoria", "Victoria", "+klatt4", 68, 151},
+	{"air", "Fred", "+klatt2", 27, 108},
+	{"paul", "", "+paul", 48, 160},
+	{"hawking", "", "+klatt", 39, 119},
+	{"sam", "", "+robosoft", 42, 157},
+	{"anna", "", "+f2", 52, 165},
+	{"bonzi", "", "+robosoft2", 60, 168},
+	{"peedy", "", "+f5", 83, 186},
+	{"merlin", "", "+grandpa", 39, 140},
+	{"mike", "", "+Mike", 48, 159},
+	{"crystal", "", "af_aoede af_sarah", 0, 157},
+	{"eric", "", "am_eric", 0, 163},
+	{"joey", "", "am_michael am_eric", 0, 176},
+	{"amy", "", "bf_emma bf_alice", 0, 167},
+	{"adam", "", "am_adam am_michael", 0, 155},
+	{"rachel", "", "af_heart af_bella", 0, 163},
+	{"alloy", "", "af_alloy", 0, 165},
+	{"echo", "", "am_echo", 0, 165},
+	{"fable", "", "bm_fable", 0, 165},
+	{"onyx", "", "am_onyx", 0, 165},
+	{"nova", "", "af_nova", 0, 165},
+	{"shimmer", "", "af_nicole af_nova", 0, 170},
+	{"jenny", "", "af_heart af_sarah", 0, 169},
+	{"aria", "", "af_bella af_river", 0, 166},
+	{"wavenet", "", "af_kore", 0, 160},
+	{"gemini", "", "af_aoede", 0, 166},
+	{"cartesia", "", "am_liam am_michael", 0, 174},
+	{"deepgram", "", "af_sky af_heart", 0, 171},
+}
+
+var aliases = map[string]string{
+	"chesssimp": "brian", "tiktok": "jessie", "tiktok-female": "jessie",
+	"dectalk": "paul", "moonbase": "paul", "satisfaction": "fred",
+	"satisfaction-female": "victoria", "mlg": "daniel",
 }
 
 //go:embed voice-packs.json
@@ -145,6 +198,24 @@ func listVoices(cmd *cobra.Command, _ []string) error {
 			fmt.Fprintf(w, "%-12s eSpeak %s+%s · %d wpm\n", p.name, p.accent, p.variant, p.rate)
 		}
 	}
+	for _, p := range classics {
+		source := "Kokoro: " + p.style
+		switch {
+		case p.native != "" && appleName(native, p.native) != "":
+			source = "say " + p.native
+		case strings.HasPrefix(p.style, "+"):
+			if !slices.Contains(names, p.style[1:]) {
+				continue
+			}
+			source = "eSpeak " + p.style
+		case os.Getenv("YAP_KOKORO") == "":
+			continue
+		}
+		if !strings.HasPrefix(source, "say ") || p.name == "air" {
+			source += " (approx.)"
+		}
+		fmt.Fprintf(w, "%-12s %s · %d wpm\n", p.name, source, p.rate)
+	}
 	if model != "" {
 		for _, key := range slices.Sorted(maps.Keys(packs)) {
 			fmt.Fprintf(w, "piper:%-8s %s\n", key, strings.TrimSuffix(filepath.Base(packs[key].Path), ".onnx"))
@@ -175,8 +246,36 @@ func resolve(ctx context.Context, voice, code string, rate int) (engine, string,
 			lang = "cmn"
 		}
 	}
-	if voice == "hawking" {
-		return engine{}, "", fmt.Errorf("the original Hawking engine is unavailable; klatt is a separate preset")
+	if alias := aliases[strings.ToLower(voice)]; alias != "" {
+		voice = alias
+	}
+	for _, p := range classics {
+		if !strings.EqualFold(voice, p.name) {
+			continue
+		}
+		if rate == 0 {
+			rate = p.rate
+		}
+		if p.native != "" && runtime.GOOS == "darwin" {
+			out, err := appleVoices(ctx)
+			if err != nil {
+				return engine{}, "", err
+			}
+			if name := appleName(out, p.native); name != "" {
+				e, _, err := apple(name, rate)
+				return e, target, err
+			}
+		}
+		if target != "" && target != "en" {
+			return engine{}, "", fmt.Errorf("%s only supports English", voice)
+		}
+		if strings.HasPrefix(p.style, "+") {
+			return engine{name: "espeak-ng", args: []string{"-v", "en-us" + p.style, "-p", strconv.Itoa(p.pitch), "-s", strconv.Itoa(rate), "--stdin"}}, target, nil
+		}
+		if os.Getenv("YAP_KOKORO") == "" {
+			return engine{}, "", fmt.Errorf("%s needs Kokoro; enter the Nix shell", voice)
+		}
+		return engine{name: "kokoro", style: p.style, rate: rate}, target, nil
 	}
 	model := os.Getenv("YAP_VCTK_MODEL")
 	if model != "" && voice == "default" && code != "" {
@@ -200,7 +299,7 @@ func resolve(ctx context.Context, voice, code string, rate int) (engine, string,
 				e, err := neural(model, "p226", rate)
 				return e, target, err
 			}
-			return engine{name: "piper", model: filepath.Join(filepath.Dir(model), filepath.Base(pack.Path)), rate: rate, pack: pack}, target, nil
+			return engine{name: "piper", model: filepath.Join(filepath.Dir(model), filepath.Base(pack.Path)), rate: rate, pack: speaker}, target, nil
 		}
 		if code != "" && target != "en" {
 			return engine{}, "", fmt.Errorf("VCTK speakers only support English")
@@ -301,8 +400,9 @@ func apple(voice string, rate int) (engine, string, error) {
 }
 
 func (e engine) speak(ctx context.Context, text, path string) error {
-	if e.name == "piper" {
-		req := request{Text: text, Output: path, Model: e.model, Speaker: e.speaker, Rate: e.rate, Pack: e.pack}
+	if e.name == "piper" || e.name == "kokoro" {
+		pack := packs[e.pack]
+		req := request{Text: text, Output: path, Model: e.model, Speaker: e.speaker, Rate: e.rate, Pack: pack.Model + pack.Config, Code: e.pack, Style: e.style}
 		_, err := infer(ctx, req)
 		return err
 	}

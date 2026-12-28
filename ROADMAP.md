@@ -9,7 +9,9 @@
 - [x] Add Go checks to `just check`. Test all six encoders with silence.
 - [x] Add PCM settings, silence trimming and loudness normalization for samples.
 - [x] Add pitch and ZIP export with a Strudel manifest.
-- [x] Translate offline with M2M100. Include four Piper models and fetch extra voices once.
+- [x] Translate offline with M2M100. Include four Piper models. Install extra voices with `just voice CODE`.
+- [x] Add 39 classic presets. Verify WAV export with networking disabled on Linux.
+- [ ] Compare the approximations with reference speech. Check native Fred and Victoria on macOS.
 - [x] Reuse models across calls. Linux: `time bin/yap --pack test -o - one two three` with stdout discarded. Before: 4.47 s. After: 2.48 s cold, 1.25 s warm.
 - [ ] Add a Thai neural voice when a compatible Thai phonemizer is available in Nix.
 - [ ] Check live translation, playback and speech export on Linux and macOS. Load a sample in Strudel.

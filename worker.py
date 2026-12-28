@@ -1,11 +1,10 @@
-import hashlib
 import json
 import os
 import socket
+import textwrap
 import wave
 from functools import cache, lru_cache
 from pathlib import Path
-from tempfile import NamedTemporaryFile
 
 
 @cache
@@ -52,29 +51,77 @@ def translate(text, target):
     return " ".join(parts)
 
 
-def download(pack):
-    from urllib.request import urlopen
+@cache
+def kokoro():
+    import onnxruntime as ort
+    from piper.phonemize_espeak import EspeakPhonemizer
 
-    model = Path(pack["Model"] + pack["Config"]) / Path(pack["Path"]).name
-    model.parent.mkdir(exist_ok=True)
-    for suffix, key in [(".json", "Config"), ("", "Model")]:
-        dest = Path(str(model) + suffix)
-        if dest.exists():
-            continue
-        url = os.environ["YAP_VOICE_URL"] + pack["Path"] + suffix
-        digest = hashlib.sha256()
-        with (
-            urlopen(url, timeout=30) as response,
-            NamedTemporaryFile(dir=model.parent) as tmp,
-        ):
-            while chunk := response.read(1 << 20):
-                digest.update(chunk)
-                tmp.write(chunk)
-            if digest.hexdigest() != pack[key]:
-                raise ValueError(f"Invalid checksum for {dest.name}")
-            tmp.flush()
-            os.link(tmp.name, dest)
-    return model
+    root = Path(os.environ["YAP_KOKORO"])
+    vocab = json.loads((root / "tokenizer.json").read_text())["model"]["vocab"]
+    opts = ort.SessionOptions()
+    opts.intra_op_num_threads = 2
+    model = ort.InferenceSession(str(root / "model_quantized.onnx"), opts)
+    return model, vocab, EspeakPhonemizer()
+
+
+@cache
+def style(name):
+    import numpy as np
+
+    return np.fromfile(
+        Path(os.environ["YAP_KOKORO"]) / (name + ".bin"), dtype="<f4"
+    ).reshape(-1, 256)
+
+
+def classic(req):
+    import numpy as np
+
+    model, vocab, phonemizer = kokoro()
+    names = req["Style"].split()
+    accent = "en-gb-x-rp" if names[0].startswith("b") else "en-us"
+    speed = np.array([req["Rate"] / 165], dtype=np.float32)
+    with wave.open(req["Output"], "wb") as wav:
+        wav.setparams((1, 2, 24000, 0, "NONE", ""))
+        for sentence in phonemizer.phonemize(accent, req["Text"]):
+            # Kokoro uses single tokens for diphthongs and affricates.
+            phones = "".join(sentence)
+            for old, new in [
+                ("aɪ", "I"),
+                ("aʊ", "W"),
+                ("eɪ", "A"),
+                ("ɔɪ", "Y"),
+                ("oʊ", "O"),
+                ("əʊ", "Q"),
+                ("dʒ", "ʤ"),
+                ("tʃ", "ʧ"),
+                ("ɚ", "əɹ"),
+                ("ɐ", "ə"),
+                ("ɾ", "T"),
+            ]:
+                phones = phones.replace(old, new)
+            if accent == "en-us":
+                phones = (
+                    phones.replace("ɜːɹ", "ɜɹ").replace("ɜː", "ɜɹ").replace("ː", "")
+                )
+            for part in textwrap.wrap(phones, width=320):
+                ids = [vocab[c] for c in part if c in vocab]
+                if not ids:
+                    continue
+                mix = np.mean(
+                    [style(name)[len(ids)] for name in names], axis=0, keepdims=True
+                )
+                audio = model.run(
+                    None,
+                    {
+                        "input_ids": np.array([[0, *ids, 0]], dtype=np.int64),
+                        "style": mix,
+                        "speed": speed,
+                    },
+                )[0]
+                wav.writeframes((np.clip(audio, -1, 1) * 32767).astype("<i2").tobytes())
+        if not wav.getnframes():
+            raise ValueError("No English speech in input")
+    return ""
 
 
 @lru_cache(maxsize=2)
@@ -87,11 +134,17 @@ def voice(path):
 def run(req):
     if req["Target"]:
         return translate(req["Text"], req["Target"])
+    if req["Style"]:
+        return classic(req)
     from piper import SynthesisConfig
 
     path = Path(req["Model"])
-    if not path.exists() and req["Pack"]["Path"]:
-        path = download(req["Pack"])
+    if not path.exists() and req["Pack"]:
+        path = Path(req["Pack"]) / path.name
+        if not path.exists() or not Path(str(path) + ".json").exists():
+            raise ValueError(
+                f"Voice not installed: {path.stem}. Run just voice {req['Code']} before going offline"
+            )
     engine = voice(path)
     config = SynthesisConfig(
         speaker_id=req["Speaker"],

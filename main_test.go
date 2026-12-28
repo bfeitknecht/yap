@@ -68,7 +68,7 @@ func TestInput(t *testing.T) {
 			t.Fatalf("%v: %q, %v", args, out, err)
 		}
 	}
-	for _, args := range [][]string{{"-f", file, "b"}, {"-r", "0", "b"}, {"-v", "hawking", "a"}, {"-l", "!!", "a"}, {"-o", "out.bad", "a"}, {"-f", "-"}} {
+	for _, args := range [][]string{{"-f", file, "b"}, {"-r", "0", "b"}, {"-v", "missing-voice", "a"}, {"-l", "!!", "a"}, {"-o", "out.bad", "a"}, {"-f", "-"}} {
 		out, err := run(t, "", append([]string{"--dry-run"}, args...)...)
 		if err == nil || out != "" {
 			t.Fatalf("%v: %q, %v", args, out, err)
@@ -87,6 +87,25 @@ func TestTranslation(t *testing.T) {
 	out, err = run(t, "hello", "-l", "de", "-o", "-")
 	if err != nil || !strings.HasPrefix(out, "RIFF") || len(out) < 1000 {
 		t.Fatalf("German WAV: %d bytes, %v", len(out), err)
+	}
+}
+
+func TestClassics(t *testing.T) {
+	if os.Getenv("YAP_KOKORO") == "" {
+		t.Skip("enter the Nix shell")
+	}
+	for _, name := range []string{"chesssimp", "chesspage1", "google", "tiktok", "tiktok-male", "air", "satisfaction", "victoria", "sam", "paul"} {
+		out, err := run(t, "The next move is yours.", "-v", name, "-o", "-")
+		if err != nil || !strings.HasPrefix(out, "RIFF") || len(out) < 1000 {
+			t.Fatalf("%s: %d bytes, %v", name, len(out), err)
+		}
+	}
+	e, _, err := resolve(t.Context(), "brian", "en", 211)
+	if err != nil || e.rate != 211 || !strings.HasPrefix(e.style, "bm_") {
+		t.Fatal(e, err)
+	}
+	if _, _, err := resolve(t.Context(), "jessie", "de", 0); err == nil {
+		t.Fatal("used English voice for German")
 	}
 }
 
@@ -136,7 +155,7 @@ func TestNeuralVoices(t *testing.T) {
 	}
 	for _, code := range []string{"de", "fr", "ja", "es-MX", "en-US"} {
 		e, _, err := resolve(t.Context(), "default", code, 0)
-		if err != nil || e.name != "piper" || e.pack != packs[strings.ToLower(code)] {
+		if err != nil || e.name != "piper" || e.pack != strings.ToLower(code) {
 			t.Fatal(code, e, err)
 		}
 	}

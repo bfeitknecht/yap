@@ -42,6 +42,15 @@
             };
           };
           packs = builtins.fromJSON (builtins.readFile ./voice-packs.json);
+          ko = fetch "onnx-community/Kokoro-82M-v1.0-ONNX/resolve/1939ad2a8e416c0acfeecc08a694d14ef25f2231";
+          styles = builtins.fromJSON (builtins.readFile ./kokoro.json);
+          kokoro = pkgs.linkFarm "yap-kokoro" (
+            [
+              (ko "onnx/model_quantized.onnx" "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478")
+              (ko "tokenizer.json" "77a02c8e164413299b4b4c403b14f8e0e1c1b727db4d46a09d6327b861060a34")
+            ]
+            ++ pkgs.lib.mapAttrsToList (file: ko "voices/${file}") styles
+          );
           source = "rhasspy/piper-voices/resolve/6f75de497640247e030d7607ac2a5fe335b6f8e9";
           voices = pkgs.linkFarm "yap-voices" (
             builtins.concatMap
@@ -74,6 +83,7 @@
           default = pkgs.mkShellNoCC {
             CGO_ENABLED = "0";
             YAP_VCTK_MODEL = "${voices}/${model}";
+            YAP_KOKORO = "${kokoro}";
             YAP_PYTHON = "${python}/bin/python3";
             YAP_TRANSLATION = "${translation}";
             YAP_VOICE_URL = "https://huggingface.co/${source}/";

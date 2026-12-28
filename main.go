@@ -94,7 +94,7 @@ func command() *cobra.Command {
 					return err
 				}
 				if output == "" {
-					if audio.pitch != 0 || engine.name == "piper" {
+					if audio.pitch != 0 || engine.name == "piper" || engine.name == "kokoro" {
 						return audio.export(ctx, engine, text, "", "wav", nil)
 					}
 					return engine.speak(ctx, text, "")

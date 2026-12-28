@@ -36,14 +36,15 @@ For live input, pipe one final transcript per line. `yap` speaks each line once.
 
 The Nix shell includes English, German, French and Spanish Piper models.
 Use `yap -v '?'` to list presets, installed voices and available packs.
-Use `-v piper:ja` to speak Japanese text without translation.
-The first use of an extra voice downloads its model and configuration from
+Speech and translation run offline. For an extra language, run `just voice ja`
+while online. Then use `-v piper:ja` to speak Japanese text without translation.
+Only the setup command downloads the extra model and configuration from
 [Piper](https://huggingface.co/rhasspy/piper-voices/tree/6f75de497640247e030d7607ac2a5fe335b6f8e9).
-`yap` checks both SHA-256 hashes and saves the files in the user cache under `yap`.
+The installer checks both SHA-256 hashes and saves the files in the user cache under `yap`.
 Check the model card beside each voice for its terms.
 
 The CLI and demo share a local worker over a private Unix socket.
-It keeps the translator and the last two voice models in memory.
+It keeps the translator, Kokoro and the last two Piper models in memory after use.
 It exits after 90 seconds without a request.
 
 | Preset               | VCTK speaker | Target rate |
@@ -76,20 +77,50 @@ Select a variant with its full `espeak:` name.
 `-p` shifts pitch in semitones from −12 to 12. Pitch shifts require FFmpeg.
 Pitch-shifted playback uses ALSA on Linux and `afplay` on macOS.
 
-Hawking used the [CallText 5010 emulator](https://hawkingsvoice.com/).
-I could not verify redistribution rights for its firmware. `klatt` uses eSpeak NG.
+## Classic voices
+
+```nu
+./bin/yap -v brian "He just gave away his queen."
+./bin/yap -v chesspage1 "Look at the knight."
+./bin/yap -v google "Your destination is on the left."
+./bin/yap -v tiktok "I tried this three times."
+./bin/yap -v fred --pack cues -o cues.zip "start" "again" "stop"
+```
+
+These English presets approximate the named voices with local models.
+`yap -v '?'` shows the actual engine. On macOS, `yap` prefers installed
+Fred, Victoria, Daniel, Samantha and Siri voices.
+
+| Reference                       | Presets                                                         |
+| ------------------------------- | --------------------------------------------------------------- |
+| Chess Simp and ChessPage1       | `brian` (also `chesssimp`), `chesspage1`                        |
+| Google Translate and TikTok     | `google`, `jessie` (also `tiktok`), `tiktok-male`               |
+| MacinTalk and Nuance            | `fred`, `victoria`, `air`, `daniel`, `samantha`, `siri`         |
+| DECtalk, CallText and Microsoft | `paul` (also `moonbase`), `hawking`, `sam`, `anna`              |
+| Microsoft Agent and AT&T        | `bonzi`, `peedy`, `merlin`, `mike`, `crystal`                   |
+| IVONA, ElevenLabs and CapCut    | `eric`, `joey`, `amy`, `adam`, `rachel`, `trickster`, `serious` |
+| OpenAI                          | `alloy`, `echo`, `fable`, `onyx`, `nova`, `shimmer`             |
+| Other speech services           | `jenny`, `aria`, `wavenet`, `gemini`, `cartesia`, `deepgram`    |
+
+For the MacinTalk voices associated with “Satisfaction”, use `fred` and `victoria`.
+`air` uses a slower delivery. The exact Air and ChessPage1 voices are unconfirmed.
+`hawking` uses eSpeak NG. Hawking used [CallText 5010](https://hawkingsvoice.com/).
+
+Nix includes [Kokoro 82M v1.0](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX)
+(Apache 2.0, about 105 MB with English voices). The worker mixes voice styles
+before synthesis. No provider account or API key is needed.
 
 ## Translation
 
 ```nu
 ./bin/yap --language de --dry-run "good morning"
-./bin/yap -l ja -o greeting.wav "good morning"
+./bin/yap -l fr -o greeting.wav "good morning"
 ```
 
 The Nix shell includes [M2M100 int8](https://huggingface.co/jncraton/m2m100_418M-ct2-int8)
 (about 496 MB). `-l` detects the source language and translates locally.
 Short phrases can cause detection errors. Use `--dry-run` to check the translation
-without downloading a voice. Use a two-letter target code. `es-MX` and `en-US`
+without installing a voice. Use a two-letter target code. `es-MX` and `en-US`
 select regional voices. The default uses Piper where available, then eSpeak NG.
 Translation and speech support different sets of languages.
 
