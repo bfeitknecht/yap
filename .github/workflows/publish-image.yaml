@@ -1,0 +1,32 @@
+name: Publish Image
+
+on:
+  push:
+    tags:
+      - "v*" # Triggers on tags like v0.1.0, v1.0.0, etc.
+  # Republish the current HEAD without a tag:
+  #   gh workflow run publish-image.yaml
+  workflow_dispatch:
+
+jobs:
+  publish:
+    # Nix builds this image. The shared workflow in infra builds a Dockerfile.
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32
+      - name: Build and push image
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE: docker://ghcr.io/${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          stream="$(nix build --no-link --print-out-paths .#image)"
+          skopeo="$(nix build --no-link --print-out-paths --inputs-from . 'nixpkgs#skopeo^out')/bin/skopeo"
+          printf '%s' "$GITHUB_TOKEN" | "$skopeo" login ghcr.io -u "${{ github.actor }}" --password-stdin
+          "$stream" | "$skopeo" copy docker-archive:/dev/stdin "$IMAGE:$TAG"
+          "$skopeo" copy "$IMAGE:$TAG" "$IMAGE:latest"

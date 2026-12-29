@@ -5,10 +5,9 @@ default:
 # Run the same checks as CI.
 check: (fmt "--check") lint test build
 
-# Format sources. Use --check to report differences.
-[positional-arguments]
+# Format every file (treefmt.toml). `just fmt --check` only reports.
 fmt *flags:
-    @if [ "$#" -eq 1 ] && [ "$1" = "--check" ]; then treefmt --ci; else treefmt "$@"; fi
+    treefmt {{ if flags == "--check" { "--ci" } else { flags } }}
 
 _deps:
     cd web && bun install --frozen-lockfile
@@ -45,6 +44,23 @@ serve port="8080": _deps
     go build -o bin/yap .
     cd web && bun run serve {{ quote(port) }}
 
-# Build the amd64 demo image and push it to GHCR. Log in with skopeo first.
-publish tag:
-    $(nix build --no-link --print-out-paths .#image) | nix run --inputs-from . nixpkgs#skopeo -- copy docker-archive:/dev/stdin {{ quote("docker://ghcr.io/bfeitknecht/yap:" + tag) }}
+# Build the amd64 image and load it into Podman (smoke test before a release).
+image:
+    $(nix build --no-link --print-out-paths .#image) | podman load
+
+# Tag vX.Y.Z from VERSION and push (CI on GitHub publishes the image). --check only validates.
+release *flags:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    version="$(tr -d '[:space:]' < VERSION)"
+    tag="v${version}"
+    [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "release: VERSION '$version' is not X.Y.Z" >&2; exit 1; }
+    ! git rev-parse -q --verify "refs/tags/$tag" >/dev/null || { echo "release: tag $tag exists; bump VERSION" >&2; exit 1; }
+    [[ -z "$(git status --porcelain)" ]] || { echo "release: working tree is not clean; commit first" >&2; exit 1; }
+    git fetch -q origin
+    [[ "$(git rev-parse HEAD)" == "$(git rev-parse '@{u}')" ]] || { echo "release: HEAD differs from upstream; push or pull first" >&2; exit 1; }
+    just check
+    if [[ "{{ flags }}" == *--check* ]]; then echo "$tag is ready"; exit 0; fi
+    git tag -a "$tag" -m "Release $version"
+    git push origin "$tag"
+    echo "release: pushed $tag; CI publishes ghcr.io/bfeitknecht/yap"

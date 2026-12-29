@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"context"
+	_ "embed"
 	"errors"
 	"fmt"
 	"io"
@@ -16,8 +17,11 @@ import (
 	"github.com/spf13/cobra"
 )
 
+//go:embed VERSION
+var version string
+
 func main() {
-	if err := fang.Execute(context.Background(), command(), fang.WithoutManpage(), fang.WithoutCompletions()); err != nil {
+	if err := fang.Execute(context.Background(), command(), fang.WithVersion(strings.TrimSpace(version)), fang.WithoutManpage(), fang.WithoutCompletions()); err != nil {
 		os.Exit(1)
 	}
 }

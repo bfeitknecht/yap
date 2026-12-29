@@ -113,6 +113,7 @@
               root = ./.;
               fileset = pkgs.lib.fileset.unions [
                 (pkgs.lib.fileset.fileFilter (f: f.hasExt "go") ./.)
+                ./VERSION
                 ./go.mod
                 ./go.sum
                 ./voice-packs.json
