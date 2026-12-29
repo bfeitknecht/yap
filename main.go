@@ -3,7 +3,6 @@ package main
 import (
 	"bufio"
 	"context"
-	_ "embed"
 	"errors"
 	"fmt"
 	"io"
@@ -17,11 +16,11 @@ import (
 	"github.com/spf13/cobra"
 )
 
-//go:embed VERSION
-var version string
+// The build sets it from the Git tag: -ldflags "-X main.version=1.2.3".
+var version = "dev"
 
 func main() {
-	if err := fang.Execute(context.Background(), command(), fang.WithVersion(strings.TrimSpace(version)), fang.WithoutManpage(), fang.WithoutCompletions()); err != nil {
+	if err := fang.Execute(context.Background(), command(), fang.WithVersion(version), fang.WithoutManpage(), fang.WithoutCompletions()); err != nil {
 		os.Exit(1)
 	}
 }

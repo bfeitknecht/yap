@@ -2,6 +2,7 @@
 
 Read the relevant task in [ROADMAP.md](ROADMAP.md). Keep the change small.
 The knot is `origin`. Push only to `git@knot.0xbf.ch:0xbf.ch/yap`.
+GitHub is a mirror that builds the image. Run `just release` and `just admin` only on request.
 
 ## Boundaries
 

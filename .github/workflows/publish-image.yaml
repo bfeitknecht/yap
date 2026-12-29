@@ -1,16 +1,14 @@
+# `just release` pushes the tag. Nix builds this image. The shared workflow in infra builds a Dockerfile.
 name: Publish Image
 
 on:
   push:
-    tags:
-      - "v*" # Triggers on tags like v0.1.0, v1.0.0, etc.
-  # Republish the current HEAD without a tag:
-  #   gh workflow run publish-image.yaml
+    tags: ["v*"]
+  # Publish the current HEAD again, without a tag: gh workflow run publish-image.yaml
   workflow_dispatch:
 
 jobs:
   publish:
-    # Nix builds this image. The shared workflow in infra builds a Dockerfile.
     runs-on: ubuntu-26.04
     permissions:
       contents: read
@@ -23,10 +21,12 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           IMAGE: docker://ghcr.io/${{ github.repository }}
           TAG: ${{ github.ref_name }}
+          VERSION: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
         run: |
           set -euo pipefail
-          stream="$(nix build --no-link --print-out-paths .#image)"
+          stream="$(nix build --impure --no-link --print-out-paths .#image)"
           skopeo="$(nix build --no-link --print-out-paths --inputs-from . 'nixpkgs#skopeo^out')/bin/skopeo"
           printf '%s' "$GITHUB_TOKEN" | "$skopeo" login ghcr.io -u "${{ github.actor }}" --password-stdin
           "$stream" | "$skopeo" copy docker-archive:/dev/stdin "$IMAGE:$TAG"
-          "$skopeo" copy "$IMAGE:$TAG" "$IMAGE:latest"
+          # Keel deploys :latest. A pre-release such as v1.2.0-rc.1 does not move it.
+          if [[ "$VERSION" != *-* ]]; then "$skopeo" copy "$IMAGE:$TAG" "$IMAGE:latest"; fi

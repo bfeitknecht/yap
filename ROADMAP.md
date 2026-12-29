@@ -27,6 +27,6 @@
 - [x] Add browser playback, waveform preview and sample downloads.
 - [x] Process live transcripts one line at a time. On Linux, send `roger roger\n` and close stdin after 200 ms. First text output: `bin/yap --dry-run` 201 ms, `bin/yap --dry-run --lines` 3 ms.
 - [x] Build a container image with Nix. Add a public mode with request limits.
-- [x] Release with `just release`. GitHub Actions publishes the image from the mirror.
+- [x] Release with `just release --patch`. The tag is the version. GitHub Actions publishes the image from the mirror.
 - [ ] Deploy to `https://yap.0xbf.ch`.
 - [ ] Measure time to first audio with the same input on a playback device.

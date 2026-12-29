@@ -18,11 +18,11 @@ The Nix shell supplies the speech engines, the models and FFmpeg.
 ## Develop
 
 ```nu
-just serve     # the demo with live reload on http://127.0.0.1:8080
-just check     # format, lint, tests, build
-just voice ja  # install one more language
-just image     # build the image
-just release   # tag the version in VERSION, CI publishes the image
+just serve             # the demo with live reload on http://127.0.0.1:8080
+just check             # everything CI runs: format, lint, tests, build
+just voice ja          # install one more language
+just build --image     # build the image
+just release --patch   # tag the next version (or --minor, --major), CI publishes the image
 ```
 
 ## Layout
@@ -32,6 +32,7 @@ just release   # tag the version in VERSION, CI publishes the image
 worker.py          the local model worker
 voice-packs.json   pinned Piper voices, kokoro.json the Kokoro styles
 web/               the Bun demo
+nix/package.nix    models, voices and the container image
 ```
 
 ## Documentation
@@ -40,3 +41,7 @@ web/               the Bun demo
 - [Voices](docs/voices.md): presets, languages, sources, licenses
 - [Demo](docs/demo.md): browser terminal, public mode, deployment
 - [Open work](ROADMAP.md)
+
+## License
+
+[MIT](LICENSE).

@@ -1,16 +1,6 @@
 # One formatter per file type. `nix fmt`, `just fmt`, CI and Zed (format on
 # save, .zed/settings.json) all run treefmt with this file: the same output.
-excludes = ["flake.lock", "web/bun.lock", "web/node_modules/**", "web/dist/**", ".cache/**", "bin/**"]
-
-[formatter.go]
-command = "gofmt"
-options = ["-w"]
-includes = ["*.go"]
-
-[formatter.python]
-command = "ruff"
-options = ["format", "--no-cache"]
-includes = ["*.py"]
+excludes = ["*.lock", "*.sops.*"]
 
 [formatter.nix]
 command = "nixfmt"
@@ -19,9 +9,34 @@ includes = ["*.nix"]
 [formatter.prettier]
 command = "prettier"
 options = ["--write"]
-includes = ["*.md", "*.css", "*.html", "*.ts", "*.json", "*.yaml"]
+includes = [
+  "*.md",
+  "*.css",
+  "*.html",
+  "*.js",
+  "*.ts",
+  "*.json",
+  "*.json5",
+  "*.yaml",
+  "*.yml",
+]
+
+[formatter.taplo]
+command = "taplo"
+options = ["format"]
+includes = ["*.toml"]
 
 [formatter.just]
 command = "just"
 options = ["--fmt", "--justfile"]
 includes = ["justfile"]
+
+[formatter.go]
+command = "gofmt"
+options = ["-w"]
+includes = ["*.go"]
+
+[formatter.ruff]
+command = "ruff"
+options = ["format"]
+includes = ["*.py"]

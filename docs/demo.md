@@ -15,11 +15,11 @@ Use `yap --lines` for successive prompts. Send a blank line or press Ctrl+D to e
 The public demo at `https://yap.0xbf.ch` is a Knative service in the `whimsy` namespace.
 Nix builds the amd64 image. It includes the bundled models, Japanese and Zürich German.
 
-`just release` tags the version in `VERSION`. The spindle mirrors the tag to
+`just release --patch` (or `--minor`, `--major`) tags the next version. The spindle mirrors the tag to
 `github.com/bfeitknecht/yap`, where GitHub Actions publishes the image. Never push to the mirror.
 
 ```nu
-just release
+just release --patch
 (kn service create yap -n whimsy --image ghcr.io/bfeitknecht/yap:v0.1.0 --port 8080
   --node-selector kubernetes.io/arch=amd64 --scale-max 1
   --request cpu=250m,memory=1Gi --limit cpu=2,memory=2Gi)
