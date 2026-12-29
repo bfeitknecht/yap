@@ -1,5 +1,6 @@
 {
-  description = "yap development tools";
+  # The tools for this repository: `nix develop`, or direnv (`.envrc`).
+  description = "yap: offline speech (Go CLI, Bun demo)";
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
   outputs =
     { nixpkgs, ... }:

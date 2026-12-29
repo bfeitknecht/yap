@@ -1,3 +1,5 @@
+# One formatter per file type. `nix fmt`, `just fmt`, CI and Zed (format on
+# save, .zed/settings.json) all run treefmt with this file: the same output.
 excludes = ["flake.lock", "web/bun.lock", "web/node_modules/**", "web/dist/**", ".cache/**", "bin/**"]
 
 [formatter.go]

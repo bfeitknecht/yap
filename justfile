@@ -1,8 +1,10 @@
-# List commands.
+# The commands for this repository.
+
+# List the recipes
 default:
     @just --list
 
-# Run the same checks as CI.
+# Everything CI runs: format check, lint, tests, build
 check: (fmt "--check") lint test build
 
 # Format every file (treefmt.toml). `just fmt --check` only reports.
