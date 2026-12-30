@@ -43,9 +43,10 @@ var classics = []struct {
 	{"daniel", "Daniel", "bm_daniel", 0, 185},
 	{"samantha", "Samantha", "af_sarah", 0, 165},
 	{"siri", "Siri", "af_heart af_river", 0, 162},
+	{"fred", "Fred", "+klatt3", 34, 143},
+	{"victoria", "Victoria", "+klatt4", 68, 151},
 	{"air", "Whisper", "+whisper", 34, 118},
 	{"paul", "", "+paul", 48, 160},
-	{"hawking", "", "+klatt", 39, 119},
 	{"sam", "", "+robosoft", 42, 157},
 	{"anna", "", "+f2", 52, 165},
 	{"bonzi", "", "+robosoft2", 60, 168},
@@ -74,7 +75,8 @@ var classics = []struct {
 
 var aliases = map[string]string{
 	"chesssimp": "brian", "tiktok": "jessie", "tiktok-female": "jessie",
-	"dectalk": "paul", "moonbase": "paul", "mlg": "daniel",
+	"dectalk": "paul", "moonbase": "paul", "satisfaction": "fred",
+	"satisfaction-female": "victoria", "mlg": "daniel",
 }
 
 //go:embed voice-packs.json
@@ -169,7 +171,7 @@ func macinTalk(ctx context.Context) (map[string]string, error) {
 	voices := make(map[string]string)
 	for line := range strings.SplitSeq(string(out), "\n") {
 		id, _, _ := strings.Cut(line, "\t")
-		if id == "mtk3:Whisper" {
+		if id == "mtk3:Whisper" || id == "mtk3:Fred" || id == "gala:Victoria" {
 			_, name, _ := strings.Cut(id, ":")
 			voices[name] = id
 		}

@@ -62,30 +62,31 @@ Pitch-shifted playback uses ALSA on Linux and `afplay` on macOS.
 ./bin/yap -v brian "He just gave away his queen."
 ./bin/yap -v google "Your destination is on the left."
 ./bin/yap -v tiktok "I tried this three times."
-./bin/yap -v paul --pack cues -o cues.zip "start" "again" "stop"
+./bin/yap -v fred --pack cues -o cues.zip "start" "again" "stop"
 ```
 
 These English presets approximate the named voices with local models.
 `yap -v '?'` shows the actual engine. On macOS, `yap` prefers installed
-Whisper, Daniel, Samantha and Siri voices.
+Whisper, Fred, Victoria, Daniel, Samantha and Siri voices.
 
-| Reference                       | Presets                                                         |
-| ------------------------------- | --------------------------------------------------------------- |
-| Chess Simp                      | `brian` (also `chesssimp`)                                      |
-| Google Translate and TikTok     | `google`, `jessie` (also `tiktok`), `influencer`                |
-| MacinTalk and Nuance            | `air`, `daniel`, `samantha`, `siri`                             |
-| DECtalk, CallText and Microsoft | `paul` (also `moonbase`), `hawking`, `sam`, `anna`              |
-| Microsoft Agent and AT&T        | `bonzi`, `peedy`, `merlin`, `mike`, `crystal`                   |
-| IVONA, ElevenLabs and CapCut    | `eric`, `joey`, `amy`, `adam`, `rachel`, `trickster`, `serious` |
-| OpenAI                          | `alloy`, `echo`, `fable`, `onyx`, `nova`, `shimmer`             |
-| Other speech services           | `jenny`, `aria`, `wavenet`, `gemini`, `cartesia`, `deepgram`    |
+| Reference                    | Presets                                                         |
+| ---------------------------- | --------------------------------------------------------------- |
+| Chess Simp                   | `brian` (also `chesssimp`)                                      |
+| Google Translate and TikTok  | `google`, `jessie` (also `tiktok`), `influencer`                |
+| MacinTalk and Nuance         | `fred`, `victoria`, `air`, `daniel`, `samantha`, `siri`         |
+| DECtalk and Microsoft        | `paul` (also `moonbase`), `sam`, `anna`                         |
+| Microsoft Agent and AT&T     | `bonzi`, `peedy`, `merlin`, `mike`, `crystal`                   |
+| IVONA, ElevenLabs and CapCut | `eric`, `joey`, `amy`, `adam`, `rachel`, `trickster`, `serious` |
+| OpenAI                       | `alloy`, `echo`, `fable`, `onyx`, `nova`, `shimmer`             |
+| Other speech services        | `jenny`, `aria`, `wavenet`, `gemini`, `cartesia`, `deepgram`    |
 
+For the MacinTalk voices associated with “Satisfaction”, use `fred` and `victoria`.
 `air` selects Apple Whisper at 118 wpm. [Pitchfork](https://pitchfork.com/reviews/albums/80-10000-hz-legend/)
 describes a whispery MacinTalk voice. The exact Air voice is unconfirmed.
 Without Apple voice data, `air` uses an eSpeak whisper. Check `yap -v '?'` for the active engine.
 
 On Linux, the Nix shell includes [outSPOKEN](https://github.com/tgeczy/outspoken-speech).
-Use your own Mac disk image with MacinTalk 3 for Whisper.
+Use your own Mac disk image with MacinTalk 3 for Whisper and Fred, or MacinTalk Pro for Victoria.
 Set the data path before starting `just serve`.
 
 ```nu
@@ -94,8 +95,6 @@ osp_extract system.img --out ($env.YAP_MACINTALK | path join macintalk outspoken
 osp_host --list $env.YAP_MACINTALK
 ./bin/yap -v air "There is a radio on the moon."
 ```
-
-`hawking` uses eSpeak NG. Hawking used [CallText 5010](https://hawkingsvoice.com/).
 
 Nix includes [Kokoro 82M v1.0](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX)
 (Apache 2.0, about 105 MB with English voices). The worker mixes voice styles

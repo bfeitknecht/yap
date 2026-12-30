@@ -1,7 +1,7 @@
 # Roadmap
 
 - [x] Build a standalone visual command demo in `web/`.
-- [x] Check CallText 5010 availability. Keep the firmware out of the distribution.
+- [x] Check CallText 5010 availability. Keep the firmware out of the distribution. The `hawking` imitation was removed later.
 - [x] Use `yap -v '?'` for voice discovery. Remove subcommands.
 - [x] Add English narration presets for macOS and eSpeak NG.
 - [x] Use local Piper VCTK voices for English narration and expose the speaker list.
@@ -10,8 +10,8 @@
 - [x] Add PCM settings, silence trimming and loudness normalization for samples.
 - [x] Add pitch and ZIP export with a Strudel manifest.
 - [x] Translate offline with M2M100. Include four Piper models. Install extra voices with `just voice CODE`.
-- [x] Add 39 classic presets. Verify WAV export with networking disabled on Linux.
-- [ ] Compare the approximations with reference speech.
+- [x] Add 38 classic presets. Verify WAV export with networking disabled on Linux.
+- [ ] Compare the approximations with reference speech. Check native Fred and Victoria on macOS.
 - [x] Reuse models across calls. Linux: `time bin/yap --pack test -o - one two three` with stdout discarded. Before: 4.47 s. After: 2.48 s cold, 1.25 s warm.
 - [x] Load missing voices on first use in the demo. Add eight Swiss German voices.
 - [ ] Add Swiss German translation for `-l ch`. OPUS `deu+eng+fra+por+spa-gmw` turned "good morning" into "Guti Nacht!". MADLAD 3B used too much memory on devil.
