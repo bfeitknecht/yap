@@ -11,7 +11,7 @@
 - [x] Add pitch and ZIP export with a Strudel manifest.
 - [x] Translate offline with M2M100. Include four Piper models. Install extra voices with `just voice CODE`.
 - [x] Add 39 classic presets. Verify WAV export with networking disabled on Linux.
-- [ ] Compare the approximations with reference speech. Check native Fred and Victoria on macOS.
+- [ ] Compare the approximations with reference speech.
 - [x] Reuse models across calls. Linux: `time bin/yap --pack test -o - one two three` with stdout discarded. Before: 4.47 s. After: 2.48 s cold, 1.25 s warm.
 - [x] Load missing voices on first use in the demo. Add eight Swiss German voices.
 - [ ] Add Swiss German translation for `-l ch`. OPUS `deu+eng+fra+por+spa-gmw` turned "good morning" into "Guti Nacht!". MADLAD 3B used too much memory on devil.
@@ -28,5 +28,5 @@
 - [x] Process live transcripts one line at a time. On Linux, send `roger roger\n` and close stdin after 200 ms. First text output: `bin/yap --dry-run` 201 ms, `bin/yap --dry-run --lines` 3 ms.
 - [x] Build a container image with Nix. Add a public mode with request limits.
 - [x] Release with `just release --patch`. The tag is the version. GitHub Actions publishes the image from the mirror.
-- [ ] Deploy to `https://yap.0xbf.ch`.
+- [x] Deploy to `https://yap.0xbf.ch`.
 - [ ] Measure time to first audio with the same input on a playback device.

@@ -62,31 +62,30 @@ Pitch-shifted playback uses ALSA on Linux and `afplay` on macOS.
 ./bin/yap -v brian "He just gave away his queen."
 ./bin/yap -v google "Your destination is on the left."
 ./bin/yap -v tiktok "I tried this three times."
-./bin/yap -v fred --pack cues -o cues.zip "start" "again" "stop"
+./bin/yap -v paul --pack cues -o cues.zip "start" "again" "stop"
 ```
 
 These English presets approximate the named voices with local models.
 `yap -v '?'` shows the actual engine. On macOS, `yap` prefers installed
-Whisper, Fred, Victoria, Daniel, Samantha and Siri voices.
+Whisper, Daniel, Samantha and Siri voices.
 
 | Reference                       | Presets                                                         |
 | ------------------------------- | --------------------------------------------------------------- |
 | Chess Simp                      | `brian` (also `chesssimp`)                                      |
 | Google Translate and TikTok     | `google`, `jessie` (also `tiktok`), `influencer`                |
-| MacinTalk and Nuance            | `fred`, `victoria`, `air`, `daniel`, `samantha`, `siri`         |
+| MacinTalk and Nuance            | `air`, `daniel`, `samantha`, `siri`                             |
 | DECtalk, CallText and Microsoft | `paul` (also `moonbase`), `hawking`, `sam`, `anna`              |
 | Microsoft Agent and AT&T        | `bonzi`, `peedy`, `merlin`, `mike`, `crystal`                   |
 | IVONA, ElevenLabs and CapCut    | `eric`, `joey`, `amy`, `adam`, `rachel`, `trickster`, `serious` |
 | OpenAI                          | `alloy`, `echo`, `fable`, `onyx`, `nova`, `shimmer`             |
 | Other speech services           | `jenny`, `aria`, `wavenet`, `gemini`, `cartesia`, `deepgram`    |
 
-For the MacinTalk voices associated with “Satisfaction”, use `fred` and `victoria`.
 `air` selects Apple Whisper at 118 wpm. [Pitchfork](https://pitchfork.com/reviews/albums/80-10000-hz-legend/)
 describes a whispery MacinTalk voice. The exact Air voice is unconfirmed.
 Without Apple voice data, `air` uses an eSpeak whisper. Check `yap -v '?'` for the active engine.
 
 On Linux, the Nix shell includes [outSPOKEN](https://github.com/tgeczy/outspoken-speech).
-Use your own Mac disk image with MacinTalk 3 for Whisper and Fred, or MacinTalk Pro for Victoria.
+Use your own Mac disk image with MacinTalk 3 for Whisper.
 Set the data path before starting `just serve`.
 
 ```nu
