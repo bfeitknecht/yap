@@ -32,6 +32,7 @@ just release --patch   # tag the next version (or --minor, --major), CI publishe
 worker.py          the local model worker
 voice-packs.json   pinned Piper voices, kokoro.json the Kokoro styles
 web/               the Bun demo
+voices/            cloned voices for Pocket TTS
 nix/package.nix    models, voices and the container image
 ```
 

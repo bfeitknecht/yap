@@ -109,6 +109,21 @@ func TestClassics(t *testing.T) {
 	}
 }
 
+func TestClone(t *testing.T) {
+	if os.Getenv("YAP_POCKET") == "" {
+		t.Skip("enter the Nix shell")
+	}
+	out, err := run(t, "Abfahrt um 14:32 auf Gleis 7.", "-v", "sbb", "-o", "-")
+	if err != nil || !strings.HasPrefix(out, "RIFF") || len(out) < 1000 {
+		t.Fatalf("%d bytes, %v", len(out), err)
+	}
+	for _, args := range [][]string{{"-l", "fr"}, {"-r", "150"}} {
+		if _, err := run(t, "a", append(args, "-v", "sbb", "--dry-run")...); err == nil {
+			t.Fatalf("accepted %v", args)
+		}
+	}
+}
+
 func TestPresetVoices(t *testing.T) {
 	t.Setenv("YAP_VCTK_MODEL", "")
 	for _, p := range presets {

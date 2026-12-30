@@ -56,6 +56,21 @@ Select a variant with its full `espeak:` name.
 `-p` shifts pitch in semitones from −12 to 12. Pitch shifts require FFmpeg.
 Pitch-shifted playback uses ALSA on Linux and `afplay` on macOS.
 
+## Station voice
+
+```nu
+./bin/yap -v sbb "Abfahrt um 14:32 auf Gleis 7."
+```
+
+`sbb` speaks German like a Swiss station announcement. It is a clone of the voice that SBB uses,
+made with permission from a 9 second recording. SBB does not run or endorse this project.
+[Kyutai Pocket TTS](https://huggingface.co/kyutai/pocket-tts) (model CC BY 4.0, code MIT) runs it
+offline. Its terms forbid a clone without consent and misleading use. Say that the audio is synthetic.
+Times and numbers become words before synthesis. The rate is fixed.
+
+`voices/sbb.safetensors` holds the voice. To make another one, accept the terms of the model, then run
+`pocket-tts export-voice --language german recording.wav voices/NAME.safetensors`.
+
 ## Classic voices
 
 ```nu

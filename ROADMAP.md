@@ -13,6 +13,7 @@
 - [x] Add 38 classic presets. Verify WAV export with networking disabled on Linux.
 - [ ] Compare the approximations with reference speech. Check native Fred and Victoria on macOS.
 - [x] Reuse models across calls. Linux: `time bin/yap --pack test -o - one two three` with stdout discarded. Before: 4.47 s. After: 2.48 s cold, 1.25 s warm.
+- [x] Add the station voice `sbb` with Pocket TTS.
 - [x] Load missing voices on first use in the demo. Add eight Swiss German voices.
 - [ ] Add Swiss German translation for `-l ch`. OPUS `deu+eng+fra+por+spa-gmw` turned "good morning" into "Guti Nacht!". MADLAD 3B used too much memory on devil.
 - [ ] Add a Thai neural voice when a compatible Thai phonemizer is available in Nix.

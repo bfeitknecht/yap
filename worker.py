@@ -1,6 +1,8 @@
 import json
 import os
+import re
 import socket
+import subprocess
 import textwrap
 import wave
 from functools import cache, lru_cache
@@ -124,6 +126,43 @@ def classic(req):
     return ""
 
 
+def words(text):
+    """Write times and numbers as German words. The model cannot read digits."""
+    from num2words import num2words
+
+    def number(n):
+        return num2words(int(n), lang="de")
+
+    text = re.sub(
+        r"\b(\d{1,2}):(\d{2})\b( Uhr)?",
+        lambda m: (
+            f"{'ein' if int(m[1]) == 1 else number(m[1])} Uhr"
+            + (f" {number(m[2])}" if int(m[2]) else "")
+        ),
+        text,
+    )
+    text = re.sub(r"\b0*1 Uhr\b", "ein Uhr", text)
+    return re.sub(r"\d+", lambda m: f" {number(m[0])} ", text).replace("  ", " ")
+
+
+def clone(req):
+    root = Path(os.environ["YAP_POCKET"])
+    done = subprocess.run(
+        [root / "pocket-tts", "generate", "--quiet", "--quantize"]
+        + ["--config", root / "german.yaml", "--text", "-"]
+        + ["--voice", root / (req["Clone"] + ".safetensors")]
+        + ["--output-path", req["Output"]],
+        check=False,
+        input=words(req["Text"]),
+        env={**os.environ, "HF_HUB_OFFLINE": "1"},
+        capture_output=True,
+        text=True,
+    )
+    if done.returncode:
+        raise ValueError(done.stderr.strip() or "Pocket TTS stopped")
+    return ""
+
+
 @lru_cache(maxsize=2)
 def voice(path):
     from piper import PiperVoice
@@ -136,6 +175,8 @@ def run(req):
         return translate(req["Text"], req["Target"])
     if req["Style"]:
         return classic(req)
+    if req["Clone"]:
+        return clone(req)
     from piper import SynthesisConfig
 
     path = Path(req["Model"])

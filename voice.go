@@ -26,6 +26,7 @@ type engine struct {
 	model         string
 	style         string
 	pack          string
+	clone         string
 	speaker, rate int
 }
 
@@ -241,6 +242,9 @@ func listVoices(cmd *cobra.Command, _ []string) error {
 		}
 		fmt.Fprintf(w, "%-12s %s · %d wpm\n", p.name, source, p.rate)
 	}
+	if os.Getenv("YAP_POCKET") != "" {
+		fmt.Fprintln(w, "sbb          Pocket TTS clone · German")
+	}
 	if model != "" {
 		for _, key := range slices.Sorted(maps.Keys(packs)) {
 			fmt.Fprintf(w, "piper:%-8s %s\n", key, strings.TrimSuffix(filepath.Base(packs[key].Path), ".onnx"))
@@ -315,6 +319,18 @@ func resolve(ctx context.Context, voice, code string, rate int) (engine, string,
 			return engine{}, "", fmt.Errorf("%s needs Kokoro; enter the Nix shell", voice)
 		}
 		return engine{name: "kokoro", style: p.style, rate: rate}, target, nil
+	}
+	if strings.EqualFold(voice, "sbb") {
+		if os.Getenv("YAP_POCKET") == "" {
+			return engine{}, "", errors.New("sbb needs Pocket TTS; enter the Nix shell")
+		}
+		if target != "" && target != "de" {
+			return engine{}, "", errors.New("sbb only supports German")
+		}
+		if rate != 0 {
+			return engine{}, "", errors.New("sbb has a fixed rate")
+		}
+		return engine{name: "pocket", clone: "sbb"}, target, nil
 	}
 	model := os.Getenv("YAP_VCTK_MODEL")
 	if model != "" && voice == "default" && code != "" {
@@ -439,9 +455,9 @@ func apple(voice string, rate int) (engine, string, error) {
 }
 
 func (e engine) speak(ctx context.Context, text, path string) error {
-	if e.name == "piper" || e.name == "kokoro" {
+	if e.name == "piper" || e.name == "kokoro" || e.name == "pocket" {
 		pack := packs[e.pack]
-		req := request{Text: text, Output: path, Model: e.model, Speaker: e.speaker, Rate: e.rate, Pack: pack.Model + pack.Config, Code: e.pack, Style: e.style}
+		req := request{Text: text, Output: path, Model: e.model, Speaker: e.speaker, Rate: e.rate, Pack: pack.Model + pack.Config, Code: e.pack, Style: e.style, Clone: e.clone}
 		_, err := infer(ctx, req)
 		return err
 	}
