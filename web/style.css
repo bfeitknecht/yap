@@ -7,11 +7,10 @@
 }
 :root {
   color-scheme: dark;
-  --bg: #101010;
-  --fg: #ededed;
-  --muted: #aaa;
-  --dim: #888;
-  --line: #303030;
+  /* The 0xbf palette: brand/palette.css in the apex repository. */
+  --bg: light-dark(oklch(96% 0 0), oklch(17% 0 0));
+  --fg: light-dark(oklch(21% 0 0), oklch(95% 0 0));
+  --muted: light-dark(oklch(47% 0 0), oklch(70% 0 0));
   background: var(--bg);
   color: var(--fg);
   font:
@@ -23,16 +22,11 @@
 }
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #efefef;
-  --fg: #121212;
-  --muted: #444;
-  --dim: #686868;
-  --line: #c8c8c8;
 }
 /* The terminal and the waveform draw only greys for the dark mode.
-   --bg and --fg above are the inverse of the dark values. */
+   This maps the dark --bg and --fg exactly to the light ones. */
 :root[data-theme="light"] canvas {
-  filter: invert(1);
+  filter: invert(0.972) brightness(1.0355);
 }
 body {
   margin: auto;
@@ -57,10 +51,10 @@ footer {
   padding: clamp(1rem, 2.5vh, 2rem) 0;
 }
 header {
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--muted);
 }
 footer {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--muted);
 }
 strong {
   display: flex;
@@ -96,7 +90,6 @@ button[aria-current] {
   outline-offset: 3px;
 }
 button:disabled {
-  color: var(--dim);
   cursor: default;
 }
 #theme {
@@ -156,11 +149,11 @@ footer nav button {
 @media (min-width: 1150px) {
   footer nav::before {
     content: "# examples";
-    color: var(--dim);
+    color: var(--muted);
     white-space: nowrap;
   }
   footer nav button:nth-last-child(2) {
-    border-left: 1px solid var(--line);
+    border-left: 1px solid var(--muted);
     padding-left: 2vw;
   }
 }

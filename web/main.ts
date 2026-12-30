@@ -25,12 +25,12 @@ async function open() {
     cursorBlink: !matchMedia("(prefers-reduced-motion: reduce)").matches,
     cursorStyle: "bar",
     theme: {
-      background: "#101010",
-      foreground: "#ededed",
-      cursor: "#ededed",
+      background: "#0f0f0f",
+      foreground: "#eeeeee",
+      cursor: "#eeeeee",
       selectionBackground: "#555555",
-      selectionForeground: "#ededed",
-      brightBlack: "#999999",
+      selectionForeground: "#eeeeee",
+      brightBlack: "#9e9e9e",
     },
     convertEol: true,
   });
