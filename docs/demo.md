@@ -4,6 +4,7 @@ The [Bun demo](../web/) embeds Ghostty Web. `just serve` builds the CLI and
 opens a loopback server at `http://127.0.0.1:8080`. Open this address in a browser.
 Press Enter to try the example. Select a footer example to run it immediately.
 Use the arrow keys for history. Press Ctrl+C to cancel.
+The page follows the dark or light mode of the system. Select `light` or `dark` at the top to change it.
 
 The terminal runs `bin/yap` directly. It plays WAV audio in the browser.
 Use `-o` with a filename to download clips or ZIP packs. Drop a text file

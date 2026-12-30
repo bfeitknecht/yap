@@ -1,3 +1,4 @@
+import "./theme";
 import { FitAddon, init, Terminal } from "ghostty-web";
 import { receive, stop, unlock } from "./player";
 
@@ -28,6 +29,7 @@ async function open() {
       foreground: "#ededed",
       cursor: "#ededed",
       selectionBackground: "#555555",
+      selectionForeground: "#ededed",
       brightBlack: "#999999",
     },
     convertEol: true,

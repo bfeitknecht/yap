@@ -7,14 +7,32 @@
 }
 :root {
   color-scheme: dark;
-  background: #101010;
-  color: #ededed;
+  --bg: #101010;
+  --fg: #ededed;
+  --muted: #aaa;
+  --dim: #888;
+  --line: #303030;
+  background: var(--bg);
+  color: var(--fg);
   font:
     13px/1.4 "JetBrains Mono",
     ui-monospace,
     "SFMono-Regular",
     Consolas,
     monospace;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #efefef;
+  --fg: #121212;
+  --muted: #444;
+  --dim: #686868;
+  --line: #c8c8c8;
+}
+/* The terminal and the waveform draw only greys for the dark mode.
+   --bg and --fg above are the inverse of the dark values. */
+:root[data-theme="light"] canvas {
+  filter: invert(1);
 }
 body {
   margin: auto;
@@ -39,10 +57,10 @@ footer {
   padding: clamp(1rem, 2.5vh, 2rem) 0;
 }
 header {
-  border-bottom: 1px solid #303030;
+  border-bottom: 1px solid var(--line);
 }
 footer {
-  border-top: 1px solid #303030;
+  border-top: 1px solid var(--line);
 }
 strong {
   display: flex;
@@ -58,7 +76,7 @@ output {
   background: none;
   padding: 0;
   border: none;
-  color: #aaa;
+  color: var(--muted);
   text-decoration: none;
 }
 a,
@@ -69,17 +87,21 @@ button {
 a:hover,
 button:enabled:hover,
 button[aria-current] {
-  color: white;
+  color: var(--fg);
   text-decoration: underline;
   text-underline-offset: 0.4em;
 }
 :focus-visible {
-  outline: 1px solid #ddd;
+  outline: 1px solid var(--fg);
   outline-offset: 3px;
 }
 button:disabled {
-  color: #686868;
+  color: var(--dim);
   cursor: default;
+}
+#theme {
+  min-width: 5ch;
+  text-align: right;
 }
 main {
   display: grid;
@@ -134,11 +156,11 @@ footer nav button {
 @media (min-width: 1150px) {
   footer nav::before {
     content: "# examples";
-    color: #888;
+    color: var(--dim);
     white-space: nowrap;
   }
   footer nav button:nth-last-child(2) {
-    border-left: 1px solid #383838;
+    border-left: 1px solid var(--line);
     padding-left: 2vw;
   }
 }

@@ -26,6 +26,7 @@
 - [x] Rename the classic presets to `chess` and `influencer`. Add both to the desktop terminal preview. `chess` was removed later.
 - [x] Document Hex transcript pipes. Keep recording in the external tool.
 - [x] Add browser playback, waveform preview and sample downloads.
+- [x] Add dark and light mode to the demo. Follow the system setting. Store the choice of the other mode.
 - [x] Process live transcripts one line at a time. On Linux, send `roger roger\n` and close stdin after 200 ms. First text output: `bin/yap --dry-run` 201 ms, `bin/yap --dry-run --lines` 3 ms.
 - [x] Build a container image with Nix. Add a public mode with request limits.
 - [x] Release with `just release --patch`. The tag is the version. GitHub Actions publishes the image from the mirror.
