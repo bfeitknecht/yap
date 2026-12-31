@@ -4,9 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>yap — speech terminal</title>
+    <!-- '*' in Commit Mono Bold, with closer quotes. -->
     <link
       rel="icon"
-      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7'/><path fill='%23fff' d='M4 10h4v4H4zm0 8h4v4H4zM14 8h14v16H14z'/><ellipse cx='21' cy='16' rx='4' ry='6'/></svg>"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><style>@media(prefers-color-scheme:dark){path{fill:%23fff}}</style><path d='M1.36 15.38H5.12L5.98 2.62H0.5ZM17.95 17.93V11.25H14.05V17.93L7.67 15.87L6.47 19.58L12.85 21.65L8.91 27.09L12.06 29.38L16 23.98L19.94 29.38L23.09 27.09L19.15 21.65L25.53 19.58L24.33 15.87ZM26.88 15.38H30.64L31.5 2.62H26.02Z'/></svg>"
     />
     <script>
       // Set the mode before the first paint. theme.ts does the rest.
@@ -27,7 +28,7 @@
   </head>
   <body>
     <header>
-      <strong><span aria-hidden="true">:O</span> ~/yap</strong>
+      <strong>~/yap</strong>
       <nav>
         <button data-command="yap --help">--help</button
         ><button data-command="yap -v '?'">voices</button
