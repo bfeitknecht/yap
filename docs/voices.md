@@ -60,16 +60,20 @@ Pitch-shifted playback uses ALSA on Linux and `afplay` on macOS.
 
 ```nu
 ./bin/yap -v sbb "Abfahrt um 14:32 auf Gleis 7."
+./bin/yap -v sbb --station "Abfahrt um 14:32 auf Gleis 7."
 ```
 
-`sbb` speaks German like a Swiss station announcement. It is a clone of the voice that SBB uses,
-made with permission from a 9 second recording. SBB does not run or endorse this project.
-[Kyutai Pocket TTS](https://huggingface.co/kyutai/pocket-tts) (model CC BY 4.0, code MIT) runs it
-offline. Its terms forbid a clone without consent and misleading use. Say that the audio is synthetic.
-Times and numbers become words before synthesis. The rate is fixed.
+`sbb` speaks German like a Swiss station announcement. It is a [Piper](https://github.com/OHF-Voice/piper1-gpl)
+voice (GPL-3.0). It starts from the voice `kerstin` (CC0 dataset) and is fine-tuned with permission on public
+recordings of SBB announcements. [Sidon](https://github.com/sarulab-speech/Sidon) v0.1 (MIT) removed noise and
+echo from the recordings. SBB does not run or endorse this project. Say that the audio is synthetic.
 
-`voices/sbb.safetensors` holds the voice. To make another one, accept the terms of the model, then run
-`pocket-tts export-voice --language german recording.wav voices/NAME.safetensors`.
+Times, numbers, train types and French station names become words before synthesis. `8:04 Uhr` becomes
+"acht Uhr null vier". `YAP_SBB` holds the path of the ONNX file. The `.onnx.json` file is next to it.
+
+`--station` works with every voice and needs FFmpeg. It compresses the speech, then adds the small speaker and
+the noise of one real platform announcement. The two files in `station/` are filters that copy its tone.
+They hold no speech.
 
 ## Classic voices
 

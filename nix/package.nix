@@ -83,57 +83,9 @@ let
     (mt "shared_vocabulary.json" "7eb5d0ff184c6095c7c10f9911c0aea492250abd12854f9c3d787c64b1c6397e")
     (mt "sentencepiece.bpe.model" "d8f7c76ed2a5e0822be39f0a4f95a55eb19c78f4593ce609e2edbc2aea4d380a")
   ];
-  # Kyutai Pocket TTS speaks the cloned voices in voices/. The binary needs no PyTorch.
-  pocketVersion = "4.0.1";
-  pocketBuild =
-    {
-      aarch64-darwin = {
-        target = "aarch64-apple-darwin";
-        sha256 = "49136e651701f95d086f34de2c92e3708df884bd5c9607f3f56bfef786c77ba2";
-      };
-      aarch64-linux = {
-        target = "aarch64-unknown-linux-gnu";
-        sha256 = "ca370c546733156a4eefddab9755f0e10579f899cd43eafd966335b786f5445a";
-      };
-      x86_64-linux = {
-        target = "x86_64-unknown-linux-gnu";
-        sha256 = "f89e1d3c85d5290796eb732407f3ef563243504f01473caf2c8640e5402ba79f";
-      };
-    }
-    .${pkgs.stdenv.hostPlatform.system};
-  pocketModel = "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve";
-  pocket = pkgs.stdenv.mkDerivation {
-    name = "yap-pocket-tts-${pocketVersion}";
-    src = pkgs.fetchurl {
-      url = "https://github.com/kyutai-labs/pocket-tts/releases/download/v4.0.2/pocket-tts-${pocketVersion}-${pocketBuild.target}.tar.gz";
-      inherit (pocketBuild) sha256;
-    };
-    config = pkgs.fetchurl {
-      url = "https://raw.githubusercontent.com/kyutai-labs/pocket-tts/v${pocketVersion}/pocket_tts/config/german.yaml";
-      sha256 = "6e871faf965703751273b6b7878867dd40dd5796991f868742607741bcb78df9";
-    };
-    weights = pkgs.fetchurl {
-      url = "${pocketModel}/1e08e6a23401048648a9fdcfde2f89348215c2a7/languages/german/model.safetensors";
-      sha256 = "9fe42605604832349e3f495177bde56b77ae8fee73b2ed4b63236092ccde7621";
-    };
-    tokenizer = pkgs.fetchurl {
-      url = "${pocketModel}/4e1e0a3e611c51c0b4ed8174fc10f32a54644303/languages/german/tokenizer.json";
-      sha256 = "2d77849811e3d1b6ae80e5b11b203f57e1847901104d8a0573b34f46f8dddb53";
-    };
-    nativeBuildInputs = pkgs.lib.optional pkgs.stdenv.hostPlatform.isLinux pkgs.autoPatchelfHook;
-    buildInputs = pkgs.lib.optional pkgs.stdenv.hostPlatform.isLinux pkgs.stdenv.cc.cc.lib;
-    dontStrip = true;
-    installPhase = ''
-      install -Dm755 pocket-tts $out/pocket-tts
-      cp ${../voices/sbb.safetensors} $out/sbb.safetensors
-      sed -e "s|^\(weights_path[a-z_]*\): .*|\1: $weights|" \
-        -e "s|tokenizer_path: .*|tokenizer_path: $tokenizer|" $config > $out/german.yaml
-    '';
-  };
   env = langs: {
     YAP_VCTK_MODEL = "${voices langs}/${model}";
     YAP_KOKORO = "${kokoro}";
-    YAP_POCKET = "${pocket}";
     YAP_PYTHON = "${python}/bin/python3";
     YAP_TRANSLATION = "${translation}";
   };
@@ -145,6 +97,7 @@ let
       root = ../.;
       fileset = pkgs.lib.fileset.unions [
         (pkgs.lib.fileset.fileFilter (f: f.hasExt "go") ../.)
+        ../station
         ../go.mod
         ../go.sum
         ../voice-packs.json

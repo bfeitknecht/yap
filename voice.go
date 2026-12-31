@@ -26,7 +26,7 @@ type engine struct {
 	model         string
 	style         string
 	pack          string
-	clone         string
+	station       bool
 	speaker, rate int
 }
 
@@ -242,8 +242,8 @@ func listVoices(cmd *cobra.Command, _ []string) error {
 		}
 		fmt.Fprintf(w, "%-12s %s · %d wpm\n", p.name, source, p.rate)
 	}
-	if os.Getenv("YAP_POCKET") != "" {
-		fmt.Fprintln(w, "sbb          Pocket TTS clone · German")
+	if os.Getenv("YAP_SBB") != "" {
+		fmt.Fprintln(w, "sbb          Piper station voice · German")
 	}
 	if model != "" {
 		for _, key := range slices.Sorted(maps.Keys(packs)) {
@@ -321,16 +321,13 @@ func resolve(ctx context.Context, voice, code string, rate int) (engine, string,
 		return engine{name: "kokoro", style: p.style, rate: rate}, target, nil
 	}
 	if strings.EqualFold(voice, "sbb") {
-		if os.Getenv("YAP_POCKET") == "" {
-			return engine{}, "", errors.New("sbb needs Pocket TTS; enter the Nix shell")
+		if os.Getenv("YAP_SBB") == "" {
+			return engine{}, "", errors.New("sbb needs YAP_SBB; enter the Nix shell")
 		}
 		if target != "" && target != "de" {
 			return engine{}, "", errors.New("sbb only supports German")
 		}
-		if rate != 0 {
-			return engine{}, "", errors.New("sbb has a fixed rate")
-		}
-		return engine{name: "pocket", clone: "sbb"}, target, nil
+		return engine{name: "piper", model: os.Getenv("YAP_SBB"), rate: rate, station: true}, target, nil
 	}
 	model := os.Getenv("YAP_VCTK_MODEL")
 	if model != "" && voice == "default" && code != "" {
@@ -455,9 +452,9 @@ func apple(voice string, rate int) (engine, string, error) {
 }
 
 func (e engine) speak(ctx context.Context, text, path string) error {
-	if e.name == "piper" || e.name == "kokoro" || e.name == "pocket" {
+	if e.name == "piper" || e.name == "kokoro" {
 		pack := packs[e.pack]
-		req := request{Text: text, Output: path, Model: e.model, Speaker: e.speaker, Rate: e.rate, Pack: pack.Model + pack.Config, Code: e.pack, Style: e.style, Clone: e.clone}
+		req := request{Text: text, Output: path, Model: e.model, Speaker: e.speaker, Rate: e.rate, Pack: pack.Model + pack.Config, Code: e.pack, Style: e.style, Station: e.station}
 		_, err := infer(ctx, req)
 		return err
 	}

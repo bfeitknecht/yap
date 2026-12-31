@@ -109,18 +109,30 @@ func TestClassics(t *testing.T) {
 	}
 }
 
-func TestClone(t *testing.T) {
-	if os.Getenv("YAP_POCKET") == "" {
+func TestStation(t *testing.T) {
+	c := exec.Command(os.Getenv("YAP_PYTHON"), "-I", "-c", worker[:strings.Index(worker, "\nwith socket.")]+`
+import sys
+for text in sys.argv[1:]:
+    print(words(text))`, "IR17 nach Neuchâtel, Abfahrt 8:04 Uhr, Gleis 3.", "S23 um 12.00 Uhr nach Biel/Bienne, ca. 1 Uhr.")
+	if os.Getenv("YAP_PYTHON") == "" {
 		t.Skip("enter the Nix shell")
 	}
-	out, err := run(t, "Abfahrt um 14:32 auf Gleis 7.", "-v", "sbb", "-o", "-")
-	if err != nil || !strings.HasPrefix(out, "RIFF") || len(out) < 1000 {
-		t.Fatalf("%d bytes, %v", len(out), err)
+	got, err := c.Output()
+	want := "Interregio siebzehn nach Nöschatell, Abfahrt acht Uhr null vier, Gleis drei.\nS dreiundzwanzig um zwölf Uhr null null nach Biel, zirka ein Uhr.\n"
+	if err != nil || string(got) != want {
+		t.Fatalf("%q, %v", got, err)
 	}
-	for _, args := range [][]string{{"-l", "fr"}, {"-r", "150"}} {
-		if _, err := run(t, "a", append(args, "-v", "sbb", "--dry-run")...); err == nil {
-			t.Fatalf("accepted %v", args)
+	if os.Getenv("YAP_SBB") == "" {
+		t.Skip("YAP_SBB is not set")
+	}
+	for _, args := range [][]string{{}, {"-r", "150"}} {
+		out, err := run(t, "Abfahrt um 8:04 Uhr nach Neuchâtel.", append(args, "-v", "sbb", "-o", "-")...)
+		if err != nil || !strings.HasPrefix(out, "RIFF") || len(out) < 1000 {
+			t.Fatalf("%v: %d bytes, %v", args, len(out), err)
 		}
+	}
+	if _, err := run(t, "a", "-l", "fr", "-v", "sbb", "--dry-run"); err == nil {
+		t.Fatal("accepted French")
 	}
 }
 
@@ -294,5 +306,22 @@ func TestPCM(t *testing.T) {
 		if _, err := run(t, "test", append(args, "--dry-run")...); err == nil {
 			t.Fatalf("accepted %v", args)
 		}
+	}
+}
+
+func TestStationSound(t *testing.T) {
+	dir := t.TempDir()
+	source := filepath.Join(dir, "speech.wav")
+	if err := exec.Command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "anullsrc", "-t", "0.1", source).Run(); err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	a := audioOptions{hz: 48000, bits: 16, station: true}
+	if err := a.encode(t.Context(), source, "-", "wav", &out); err != nil {
+		t.Fatal(err)
+	}
+	// 0.1 s of silence, 0.4 s of padding and noise in all of it.
+	if n := out.Len(); n < 45000 || n > 52000 || bytes.Count(out.Bytes(), []byte{0}) > n/2 {
+		t.Fatalf("%d bytes, %d zeros", n, bytes.Count(out.Bytes(), []byte{0}))
 	}
 }

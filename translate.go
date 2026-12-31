@@ -20,7 +20,8 @@ var worker string
 type request struct {
 	Text, Target, Output, Model, Style string
 	Speaker, Rate                      int
-	Pack, Code, Clone                  string
+	Pack, Code                         string
+	Station                            bool
 }
 
 func translate(ctx context.Context, target, text string) (string, error) {
@@ -69,7 +70,7 @@ func connect(ctx context.Context) (net.Conn, error) {
 	if !info.IsDir() || info.Mode().Perm()&0077 != 0 || info.Sys().(*syscall.Stat_t).Uid != uint32(os.Getuid()) {
 		return nil, fmt.Errorf("expected private cache directory: %s", dir)
 	}
-	version := sha256.Sum256([]byte(worker + python + os.Getenv("YAP_TRANSLATION") + os.Getenv("YAP_KOKORO") + os.Getenv("YAP_POCKET")))
+	version := sha256.Sum256([]byte(worker + python + os.Getenv("YAP_TRANSLATION") + os.Getenv("YAP_KOKORO")))
 	path := filepath.Join(dir, fmt.Sprintf("%x.sock", version[:8]))
 	lock, err := os.OpenFile(filepath.Join(dir, "start.lock"), os.O_CREATE|os.O_RDWR, 0600)
 	if err != nil {

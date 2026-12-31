@@ -2,7 +2,6 @@ import json
 import os
 import re
 import socket
-import subprocess
 import textwrap
 import wave
 from functools import cache, lru_cache
@@ -126,41 +125,56 @@ def classic(req):
     return ""
 
 
+TRAINS = {
+    "IC": "Intercity",
+    "IR": "Interregio",
+    "RE": "Regio Express",
+    "EC": "Eurocity",
+}
+# How the voice says short forms and French names, in German spelling for eSpeak NG.
+SAY = {
+    "HB": "Hauptbahnhof",
+    "EC": "Eurocity",
+    "Biel/Bienne": "Biel",
+    r"St\.": "Sankt",
+    r"ca\.": "circa",
+    "circa": "zirka",
+    "Eurocity|EuroCity": "Eurossitti",
+    "TGV": "Te Sche Weh",
+    "Chur": "Kur",
+    "Neuchâtel": "Nöschatell",
+    "Lausanne": "Losann",
+    "Yverdon-les-Bains": "Iwerdoh lä Bäh",
+    "La Chaux-de-Fonds": "La Schohdefoh",
+    "Delémont": "Delemoh",
+    "Fribourg": "Friebur",
+    "Morges": "Morsch",
+    "Montreux": "Mongtrö",
+    "Chiasso": "Kiasso",
+}
+
+
 def words(text):
-    """Write times and numbers as German words. The model cannot read digits."""
+    """Write a station announcement as the voice says it."""
     from num2words import num2words
 
     def number(n):
         return num2words(int(n), lang="de")
 
-    text = re.sub(
-        r"\b(\d{1,2}):(\d{2})\b( Uhr)?",
-        lambda m: (
-            f"{'ein' if int(m[1]) == 1 else number(m[1])} Uhr"
-            + (f" {number(m[2])}" if int(m[2]) else "")
-        ),
-        text,
-    )
+    def clock(m):
+        hour = "ein" if int(m[1]) == 1 else number(m[1])
+        minute = f"null {number(m[2])}" if int(m[2]) < 10 else number(m[2])
+        return f"{hour} Uhr {minute}"
+
+    text = re.sub(r"\b(IC|IR|RE|EC) ?(?=\d)", lambda m: TRAINS[m[1]] + " ", text)
+    for old, new in SAY.items():
+        text = re.sub(rf"\b(?:{old})(?!\w)", new, text)
+    text = re.sub(r"\b1\. Klasse", "erste Klasse", text)
+    text = re.sub(r"\b2\. Klasse", "zweite Klasse", text)
+    text = re.sub(r"\b(\d{1,2})[:.](\d{2})\b( Uhr)?", clock, text)
     text = re.sub(r"\b0*1 Uhr\b", "ein Uhr", text)
-    return re.sub(r"\d+", lambda m: f" {number(m[0])} ", text).replace("  ", " ")
-
-
-def clone(req):
-    root = Path(os.environ["YAP_POCKET"])
-    done = subprocess.run(
-        [root / "pocket-tts", "generate", "--quiet", "--quantize"]
-        + ["--config", root / "german.yaml", "--text", "-"]
-        + ["--voice", root / (req["Clone"] + ".safetensors")]
-        + ["--output-path", req["Output"]],
-        check=False,
-        input=words(req["Text"]),
-        env={**os.environ, "HF_HUB_OFFLINE": "1"},
-        capture_output=True,
-        text=True,
-    )
-    if done.returncode:
-        raise ValueError(done.stderr.strip() or "Pocket TTS stopped")
-    return ""
+    text = re.sub(r"\d+", lambda m: f" {number(m[0])} ", text)
+    return " ".join(text.split()).replace(" ,", ",").replace(" .", ".")
 
 
 @lru_cache(maxsize=2)
@@ -175,8 +189,6 @@ def run(req):
         return translate(req["Text"], req["Target"])
     if req["Style"]:
         return classic(req)
-    if req["Clone"]:
-        return clone(req)
     from piper import SynthesisConfig
 
     path = Path(req["Model"])
@@ -187,12 +199,16 @@ def run(req):
                 f"Voice not installed: {path.stem}. Run just voice {req['Code']} before going offline"
             )
     engine = voice(path)
+    text = req["Text"]
     config = SynthesisConfig(
         speaker_id=req["Speaker"],
         length_scale=165 / req["Rate"] if req["Rate"] else None,
     )
+    if req["Station"]:
+        text = words(text)
+        config.noise_scale, config.noise_w_scale = 0.5, 0.333
     with wave.open(req["Output"], "wb") as wav:
-        engine.synthesize_wav(req["Text"], wav, config)
+        engine.synthesize_wav(text, wav, config)
     return ""
 
 

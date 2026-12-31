@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	_ "embed"
 	"errors"
 	"fmt"
 	"io"
@@ -15,10 +16,25 @@ import (
 )
 
 type audioOptions struct {
-	hz, bits        int
-	trim, normalize bool
-	pitch           int
+	hz, bits                 int
+	trim, normalize, station bool
+	pitch                    int
 }
+
+// Impulse responses that copy the sound of one real platform announcement.
+var (
+	//go:embed station/speaker.wav
+	stationSpeaker []byte
+	//go:embed station/noise.wav
+	stationNoise []byte
+)
+
+// Compress the speech, play it through the small speaker, then add noise with the color of the recording.
+const stationFilter = "aresample=24000,adelay=150,apad=pad_dur=0.25," +
+	"compand=attacks=0.015:decays=0.015:points=-100/-84.1|-46.4/-30.5|0/-11.5[dry];" +
+	"[dry][1:a]afir=irnorm=-1[speech];" +
+	"anoisesrc=r=24000:a=0.0025:seed=1[white];[white][2:a]afir=irnorm=-1[noise];" +
+	"[speech][noise]amix=normalize=0:duration=first,alimiter=limit=0.9:level=0"
 
 func (a audioOptions) validate(format string) error {
 	if a.pitch < -12 || a.pitch > 12 {
@@ -92,7 +108,7 @@ func (a audioOptions) export(ctx context.Context, e engine, text, path, format s
 
 func (a audioOptions) encode(ctx context.Context, source, path, format string, stdout io.Writer) error {
 	encoded := filepath.Join(filepath.Dir(source), "output."+format)
-	args := []string{"-nostdin", "-v", "error", "-abort_on", "empty_output", "-i", source, "-ar", strconv.Itoa(a.hz), "-ac", "1"}
+	args := []string{"-nostdin", "-v", "error", "-abort_on", "empty_output", "-i", source}
 	var filters []string
 	if a.trim {
 		const edge = "silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.01"
@@ -102,12 +118,22 @@ func (a audioOptions) encode(ctx context.Context, source, path, format string, s
 		ratio := math.Exp2(float64(a.pitch) / 12)
 		filters = append(filters, fmt.Sprintf("aresample=48000,asetrate=%d,aresample=48000,atempo=%.6f", int(math.Round(48000*ratio)), 1/ratio))
 	}
+	if a.station {
+		for name, data := range map[string][]byte{"speaker.wav": stationSpeaker, "noise.wav": stationNoise} {
+			if err := os.WriteFile(filepath.Join(filepath.Dir(source), name), data, 0o600); err != nil {
+				return err
+			}
+		}
+		args = append(args, "-i", filepath.Join(filepath.Dir(source), "speaker.wav"), "-i", filepath.Join(filepath.Dir(source), "noise.wav"))
+		filters = append(filters, stationFilter)
+	}
 	if a.normalize {
 		filters = append(filters, "loudnorm=I=-16:TP=-1.5:LRA=11")
 	}
 	if len(filters) > 0 {
-		args = append(args, "-af", strings.Join(filters, ","))
+		args = append(args, "-filter_complex", "[0:a]"+strings.Join(filters, ","))
 	}
+	args = append(args, "-ar", strconv.Itoa(a.hz), "-ac", "1")
 	switch format {
 	case "wav":
 		args = append(args, "-c:a", fmt.Sprintf("pcm_s%dle", a.bits))
