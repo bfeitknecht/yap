@@ -37,8 +37,10 @@ test("download packs without writing user paths", () => {
   ]);
 });
 
-test("the station sound is a flag", () => {
-  expect(command("yap --station -v sbb hallo").args).toContain("--station");
+test("effects have a short flag", () => {
+  expect(command("yap -e station -v sbb hallo").args).toContain(
+    "--effect=station",
+  );
 });
 
 test("negative semitones work as a separate argument", () => {

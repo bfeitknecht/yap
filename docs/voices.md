@@ -60,7 +60,7 @@ Pitch-shifted playback uses ALSA on Linux and `afplay` on macOS.
 
 ```nu
 ./bin/yap -v sbb "Abfahrt um 14:32 auf Gleis 7."
-./bin/yap -v sbb --station "Abfahrt um 14:32 auf Gleis 7."
+./bin/yap -v sbb -e station "Abfahrt um 14:32 auf Gleis 7."
 ```
 
 `sbb` speaks German like a Swiss station announcement. It is a [Piper](https://github.com/OHF-Voice/piper1-gpl)
@@ -71,7 +71,7 @@ echo from the recordings. SBB does not run or endorse this project. Say that the
 Times, numbers, train types and French station names become words before synthesis. `8:04 Uhr` becomes
 "acht Uhr null vier". `YAP_SBB` holds the path of the ONNX file. The `.onnx.json` file is next to it.
 
-`--station` works with every voice and needs FFmpeg. It compresses the speech, then adds the small speaker and
+`-e station` works with every voice and needs FFmpeg. It compresses the speech, then adds the small speaker and
 the noise of one real platform announcement. The two files in `station/` are filters that copy its tone.
 They hold no speech.
 

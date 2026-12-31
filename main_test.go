@@ -302,7 +302,7 @@ func TestPCM(t *testing.T) {
 	if err := a.encode(t.Context(), source, "-", "aiff", &buf); err == nil || buf.Len() != 0 {
 		t.Fatal("trimming silence should not publish an empty clip")
 	}
-	for _, args := range [][]string{{"--trim"}, {"--bit-depth", "8", "-o", "file.wav"}, {"--sample-rate", "44100", "-o", "file.opus"}} {
+	for _, args := range [][]string{{"--trim"}, {"-e", "nope", "-o", "file.wav"}, {"--bit-depth", "8", "-o", "file.wav"}, {"--sample-rate", "44100", "-o", "file.opus"}} {
 		if _, err := run(t, "test", append(args, "--dry-run")...); err == nil {
 			t.Fatalf("accepted %v", args)
 		}
@@ -316,7 +316,7 @@ func TestStationSound(t *testing.T) {
 		t.Fatal(err)
 	}
 	var out bytes.Buffer
-	a := audioOptions{hz: 48000, bits: 16, station: true}
+	a := audioOptions{hz: 48000, bits: 16, effect: "station"}
 	if err := a.encode(t.Context(), source, "-", "wav", &out); err != nil {
 		t.Fatal(err)
 	}

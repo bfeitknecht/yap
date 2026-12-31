@@ -16,9 +16,10 @@ import (
 )
 
 type audioOptions struct {
-	hz, bits                 int
-	trim, normalize, station bool
-	pitch                    int
+	hz, bits        int
+	trim, normalize bool
+	pitch           int
+	effect          string
 }
 
 // Impulse responses that copy the sound of one real platform announcement.
@@ -39,6 +40,9 @@ const stationFilter = "aresample=24000,adelay=150,apad=pad_dur=0.25," +
 func (a audioOptions) validate(format string) error {
 	if a.pitch < -12 || a.pitch > 12 {
 		return errors.New("pitch must be -12 to 12 semitones")
+	}
+	if a.effect != "" && a.effect != "station" {
+		return fmt.Errorf("unknown effect %q; use station", a.effect)
 	}
 	if format == "" && (a.trim || a.normalize) {
 		return errors.New("--trim and --normalize require -o")
@@ -118,7 +122,7 @@ func (a audioOptions) encode(ctx context.Context, source, path, format string, s
 		ratio := math.Exp2(float64(a.pitch) / 12)
 		filters = append(filters, fmt.Sprintf("aresample=48000,asetrate=%d,aresample=48000,atempo=%.6f", int(math.Round(48000*ratio)), 1/ratio))
 	}
-	if a.station {
+	if a.effect == "station" {
 		for name, data := range map[string][]byte{"speaker.wav": stationSpeaker, "noise.wav": stationNoise} {
 			if err := os.WriteFile(filepath.Join(filepath.Dir(source), name), data, 0o600); err != nil {
 				return err

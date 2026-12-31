@@ -97,7 +97,7 @@ func command() *cobra.Command {
 					return err
 				}
 				if output == "" {
-					if audio.pitch != 0 || audio.station || engine.name == "piper" || engine.name == "kokoro" || engine.name == "osp_host" {
+					if audio.pitch != 0 || audio.effect != "" || engine.name == "piper" || engine.name == "kokoro" || engine.name == "osp_host" {
 						return audio.export(ctx, engine, text, "", "wav", nil)
 					}
 					return engine.speak(ctx, text, "")
@@ -118,7 +118,7 @@ func command() *cobra.Command {
 	f.IntVar(&audio.bits, "bit-depth", 24, "WAV or AIFF PCM depth (16 or 24)")
 	f.BoolVar(&audio.trim, "trim", false, "Trim leading and trailing silence on export")
 	f.BoolVar(&audio.normalize, "normalize", false, "Normalize exported speech to -16 LUFS")
-	f.BoolVar(&audio.station, "station", false, "Sound like a station loudspeaker")
+	f.StringVarP(&audio.effect, "effect", "e", "", "Add an effect: station (loudspeaker)")
 	f.StringVarP(&language, "language", "l", "", "Translate to an ISO language code")
 	f.BoolVar(&dry, "dry-run", false, "Print the final text without speaking")
 	f.BoolVar(&lines, "lines", false, "Speak each nonempty line as it arrives")

@@ -53,7 +53,7 @@ export function command(line: string) {
       file: { type: "string", short: "f" },
       trim: { type: "boolean" },
       normalize: { type: "boolean" },
-      station: { type: "boolean" },
+      effect: { type: "string", short: "e" },
       "dry-run": { type: "boolean" },
       lines: { type: "boolean" },
       help: { type: "boolean", short: "h" },
