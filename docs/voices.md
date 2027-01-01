@@ -64,7 +64,7 @@ Pitch-shifted playback uses ALSA on Linux and `afplay` on macOS.
 ```
 
 `sbb` speaks German like a Swiss station announcement. It is a [Piper](https://github.com/OHF-Voice/piper1-gpl)
-voice (GPL-3.0). It starts from the voice `kerstin` (CC0 dataset) and is fine-tuned with permission on public
+voice (GPL-3.0). It starts from the voice `kerstin` (CC0 dataset) and is fine-tuned on public
 recordings of SBB announcements. [Sidon](https://github.com/sarulab-speech/Sidon) v0.1 (MIT) removed noise and
 echo from the recordings. SBB does not run or endorse this project. Say that the audio is synthetic.
 
